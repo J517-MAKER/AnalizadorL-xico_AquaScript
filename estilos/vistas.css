@@ -1,0 +1,169 @@
+/* =============================================================================
+   vistas.css — Estilos de las vistas del motor (diagrama, δ, traza, tokens,
+   errores y cinta). Autocontenidos: Carlos puede importarlos en su interfaz.
+   Semántica de color tomada de las luces de navegación:
+     ámbar = estado activo · verde (estribor) = aceptación · rojo (babor) = error
+   ========================================================================== */
+
+:root {
+  --papel: #e6eef1;
+  --superficie: #f7fafb;
+  --tinta: #14304a;
+  --tinta-suave: #587189;
+  --linea: #b9ccd6;
+  --activo: #f0b323;
+  --activo-suave: #fbe7ad;
+  --acepta: #23805a;
+  --acepta-suave: #d3ebdf;
+  --error: #c0343f;
+  --error-suave: #f6d9db;
+  --fuente-ui: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+  --fuente-codigo: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+}
+
+/* ---------- Diagrama de estados ---------- */
+.diagrama-afd {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 560px;
+  font-family: var(--fuente-ui);
+}
+.diagrama-afd .arista path { fill: none; stroke: var(--tinta-suave); stroke-width: 1.6; }
+.diagrama-afd .arista-inicio { stroke: var(--tinta); stroke-width: 1.6; }
+.diagrama-afd .punta { fill: var(--tinta-suave); }
+.diagrama-afd .punta.activa { fill: #b07c00; }
+.diagrama-afd .etiqueta-arista { font-size: 14px; fill: var(--tinta-suave); paint-order: stroke; stroke: var(--superficie); stroke-width: 4px; }
+.diagrama-afd .arista.activa path { stroke: #b07c00; stroke-width: 3; marker-end: url(#punta-activa); }
+.diagrama-afd .arista.activa .etiqueta-arista { fill: var(--tinta); font-weight: 700; }
+
+.diagrama-afd .estado .borde { fill: var(--superficie); stroke: var(--tinta); stroke-width: 2; transition: fill 120ms, stroke 120ms; }
+.diagrama-afd .estado .interior { fill: none; stroke: var(--tinta); stroke-width: 1.5; }
+.diagrama-afd .estado.de-error .borde { stroke: var(--error); stroke-dasharray: 5 3; }
+.diagrama-afd .nombre-estado { font-size: 16px; font-weight: 700; fill: var(--tinta); }
+.diagrama-afd .pie-estado { font-size: 12.5px; fill: var(--tinta-suave); }
+
+.diagrama-afd .estado.activo .borde { fill: var(--activo); stroke: #8a6100; stroke-width: 3; }
+.diagrama-afd .estado.acepto .borde { fill: var(--acepta); stroke: var(--acepta); }
+.diagrama-afd .estado.acepto .interior { stroke: #fff; }
+.diagrama-afd .estado.acepto .nombre-estado { fill: #fff; }
+.diagrama-afd .estado.fallo .borde { fill: var(--error); stroke: var(--error); stroke-dasharray: none; }
+.diagrama-afd .estado.fallo .nombre-estado { fill: #fff; }
+.diagrama-afd .estado.acepto .pie-estado,
+.diagrama-afd .estado.fallo .pie-estado,
+.diagrama-afd .estado.activo .pie-estado { fill: var(--tinta); font-weight: 700; }
+
+/* ---------- Tablas comunes ---------- */
+.tabla-delta,
+.tabla-traza,
+.tabla-tokens {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.tabla-delta th,
+.tabla-delta td,
+.tabla-traza th,
+.tabla-traza td,
+.tabla-tokens th,
+.tabla-tokens td {
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--linea);
+  text-align: left;
+}
+.tabla-delta thead th,
+.tabla-traza thead th,
+.tabla-tokens thead th {
+  position: sticky;
+  top: 0;
+  background: var(--superficie);
+  color: var(--tinta-suave);
+  font-weight: 700;
+  border-bottom: 2px solid var(--tinta);
+  z-index: 1;
+}
+
+/* ---------- Tabla δ ---------- */
+.tabla-delta caption { text-align: left; font-weight: 700; padding-bottom: 0.4rem; }
+.tabla-delta td { text-align: center; font-family: var(--fuente-codigo); }
+.tabla-delta td.vacia { color: var(--linea); }
+.tabla-delta td.decision { text-align: left; font-family: var(--fuente-ui); color: var(--tinta-suave); white-space: nowrap; }
+.tabla-delta tbody th { font-family: var(--fuente-codigo); white-space: nowrap; }
+.tabla-delta .fila-aceptacion td.decision { color: var(--acepta); }
+.tabla-delta .fila-error td.decision { color: var(--error); }
+.tabla-delta tr.actual > * { background: var(--activo-suave); }
+.tabla-delta td.activa { background: var(--activo) !important; color: var(--tinta); font-weight: 700; outline: 2px solid #8a6100; outline-offset: -2px; }
+.tabla-delta tr.acepto > * { background: var(--acepta-suave); }
+.tabla-delta tr.fallo > * { background: var(--error-suave); }
+.tabla-delta td.sin-salida { outline: 2px dashed var(--tinta); outline-offset: -3px; }
+
+/* ---------- Traza ---------- */
+.tabla-traza td:nth-child(3) { font-family: var(--fuente-codigo); }
+.tabla-traza .evento-espacio { color: var(--tinta-suave); }
+.tabla-traza .evento-token td:last-child { color: var(--acepta); font-weight: 700; }
+.tabla-traza .evento-error td:last-child { color: var(--error); font-weight: 700; }
+.tabla-traza tr.ultimo > * { background: var(--activo-suave); }
+
+/* ---------- Tokens ---------- */
+.tabla-tokens .num { color: var(--tinta-suave); }
+.tabla-tokens .lexema,
+.tabla-tokens .codigo,
+.tabla-tokens .patron { font-family: var(--fuente-codigo); }
+.tabla-tokens .patron { color: var(--tinta-suave); font-size: 0.82rem; }
+.tabla-tokens tr.descartado { color: var(--tinta-suave); font-style: italic; }
+.tabla-tokens tbody tr:last-child > * { background: var(--acepta-suave); }
+
+/* ---------- Errores ---------- */
+.lista-errores { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.error-lexico {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.15rem 0.75rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+  font: inherit;
+  color: var(--tinta);
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 5px solid var(--error);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.error-lexico:hover { background: var(--error-suave); }
+.error-codigo { font-family: var(--fuente-codigo); font-weight: 700; color: var(--error); }
+.error-tipo { font-weight: 700; }
+.error-donde { color: var(--tinta-suave); font-size: 0.88rem; }
+.error-lexema { grid-column: 2 / 4; font-family: var(--fuente-codigo); }
+.error-sugerencia { grid-column: 2 / 4; color: var(--tinta-suave); font-size: 0.9rem; }
+
+.vacio { color: var(--tinta-suave); margin: 0.5rem 0; }
+
+/* ---------- Cinta de lectura ---------- */
+.cinta { overflow-x: auto; padding: 0.4rem 0; }
+.cinta-vacia { color: var(--tinta-suave); margin: 0; }
+.cinta-fila { display: flex; align-items: stretch; gap: 2px; width: max-content; }
+.cinta-linea { min-width: 2.2rem; padding-right: 0.5rem; text-align: right; color: var(--tinta-suave); font-variant-numeric: tabular-nums; align-self: center; }
+.cinta-celda {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 2.1rem;
+  padding: 0 0.15rem;
+  font-family: var(--fuente-codigo);
+  font-size: 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+}
+.cinta-celda.invisible { color: var(--linea); font-size: 0.7rem; }
+.cinta-celda.en-lexema { border-bottom: 3px solid var(--tinta); }
+.cinta-celda.cabezal { outline: 3px solid var(--tinta); outline-offset: 1px; }
+.cinta-celda.cabezal-transicion { background: var(--activo); }
+.cinta-celda.cabezal-token { background: var(--acepta-suave); }
+.cinta-celda.cabezal-error { background: var(--error-suave); }
+
+@media (prefers-reduced-motion: reduce) {
+  .diagrama-afd .estado .borde { transition: none; }
+}

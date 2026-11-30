@@ -1,0 +1,171 @@
+/* =============================================================================
+   app.css — Página provisional de pruebas (la interfaz final es de Carlos)
+   ========================================================================== */
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { font-size: 16px; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--fuente-ui);
+  color: var(--tinta);
+  background-color: var(--papel);
+  /* Curvas de nivel tenues, como en una carta batimétrica. */
+  background-image: repeating-radial-gradient(circle at 85% -10%, transparent 0 46px, rgba(20, 48, 74, 0.05) 46px 47px);
+  line-height: 1.45;
+}
+
+h1, h2 { margin: 0; line-height: 1.15; }
+h1 { font-size: 1.9rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.1rem; }
+
+button,
+select,
+input { font: inherit; color: inherit; }
+
+:focus-visible { outline: 3px solid var(--activo); outline-offset: 2px; }
+
+/* ---------- Barra superior ---------- */
+.barra {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1.2rem 1.5rem 1rem;
+  border-bottom: 2px solid var(--tinta);
+}
+.subtitulo { margin: 0.2rem 0 0; color: var(--tinta-suave); }
+.selector-ejemplo { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--tinta-suave); }
+.selector-ejemplo select { padding: 0.35rem 0.5rem; background: var(--superficie); border: 1px solid var(--linea); border-radius: 4px; color: var(--tinta); }
+
+.aviso-servidor { margin: 1rem 1.5rem 0; padding: 0.8rem 1rem; background: var(--error-suave); border-left: 5px solid var(--error); border-radius: 4px; }
+
+/* ---------- Tablero ---------- */
+.tablero {
+  display: grid;
+  grid-template-columns: minmax(320px, 2fr) minmax(0, 3fr);
+  gap: 1rem;
+  padding: 1rem 1.5rem 1.5rem;
+  align-items: start;
+}
+.panel {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+  padding: 1rem;
+  min-width: 0;
+}
+.panel-editor { position: sticky; top: 1rem; display: grid; gap: 0.75rem; }
+
+/* ---------- Editor provisional ---------- */
+.editor {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  height: min(62vh, 560px);
+  border: 1px solid var(--linea);
+  border-radius: 4px;
+  background: #fff;
+  overflow: hidden;
+}
+.medianil,
+#codigo {
+  margin: 0;
+  padding: 0.6rem 0.5rem;
+  font-family: var(--fuente-codigo);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.medianil {
+  min-width: 3rem;
+  text-align: right;
+  color: var(--tinta-suave);
+  background: var(--papel);
+  border-right: 1px solid var(--linea);
+  overflow: hidden;
+  user-select: none;
+}
+.medianil .con-error { color: #fff; background: var(--error); font-weight: 700; padding: 0 0.2rem; border-radius: 2px; }
+#codigo {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  resize: none;
+  white-space: pre;
+  overflow: auto;
+  color: var(--tinta);
+  background: transparent;
+  tab-size: 4;
+}
+#codigo:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--activo); }
+
+/* ---------- Controles ---------- */
+.controles { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.controles button {
+  padding: 0.45rem 0.8rem;
+  background: var(--superficie);
+  border: 1.5px solid var(--tinta);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.controles button:hover { background: var(--activo-suave); }
+.controles button.principal { background: var(--tinta); color: #fff; }
+.controles button.principal:hover { background: #1f4568; }
+.controles button[aria-pressed='true'] { background: var(--activo); }
+.controles button:disabled { opacity: 0.45; cursor: not-allowed; }
+.velocidad { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--tinta-suave); font-size: 0.9rem; margin-left: auto; }
+.estado-linea { margin: 0; font-size: 0.92rem; color: var(--tinta-suave); min-height: 1.4em; }
+
+/* ---------- Pestañas ---------- */
+.pestanas { display: flex; gap: 0.25rem; border-bottom: 2px solid var(--tinta); margin-bottom: 1rem; flex-wrap: wrap; }
+.pestanas [role='tab'] {
+  padding: 0.5rem 1rem;
+  background: none;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  margin-bottom: -2px;
+  cursor: pointer;
+  color: var(--tinta-suave);
+  font-weight: 700;
+}
+.pestanas [role='tab'][aria-selected='true'] { color: var(--tinta); border-bottom-color: var(--activo); }
+.contador { display: inline-block; min-width: 1.6em; padding: 0 0.35em; margin-left: 0.25rem; border-radius: 999px; background: var(--papel); color: var(--tinta); font-size: 0.8rem; text-align: center; }
+.contador-error.hay { background: var(--error); color: #fff; }
+
+.vista { display: grid; gap: 0.9rem; }
+.vista[hidden] { display: none; }
+.desplazable { max-height: 72vh; overflow: auto; align-content: start; }
+
+/* ---------- Selector de AFD ---------- */
+.afd-selector { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.afd-selector button {
+  padding: 0.3rem 0.7rem;
+  background: none;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.afd-selector button[aria-pressed='true'] { border-color: var(--tinta); background: var(--tinta); color: #fff; }
+
+.zona-diagrama { border: 1px solid var(--linea); border-radius: 4px; background: var(--superficie); padding: 0.4rem; }
+.zona-delta { overflow-x: auto; }
+
+/* ---------- Leyenda ---------- */
+.leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; margin: 0; font-size: 0.85rem; color: var(--tinta-suave); }
+.muestra { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 50%; margin-right: 0.3rem; vertical-align: -0.1rem; border: 2px solid var(--tinta); }
+.muestra-activo { background: var(--activo); }
+.muestra-acepta { background: var(--acepta); border-color: var(--acepta); }
+.muestra-error { background: var(--error); border-color: var(--error); }
+.muestra-borde-error { background: var(--superficie); border: 2px dashed var(--error); }
+
+/* ---------- Pantallas angostas ---------- */
+@media (max-width: 900px) {
+  .tablero { grid-template-columns: 1fr; padding: 0.75rem; }
+  .panel-editor { position: static; }
+  .editor { height: 40vh; }
+  .velocidad { margin-left: 0; }
+}

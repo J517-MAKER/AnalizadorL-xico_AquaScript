@@ -89,7 +89,7 @@ export const AFD_NUMERO = {
     q1: { x: 220, y: 150, etiqueta: 'entero', acepta: 'T03' },
     q2: { x: 380, y: 150, etiqueta: 'punto sin decimales', error: 'E02' },
     q3: { x: 540, y: 150, etiqueta: 'real', acepta: 'T04' },
-    q4: { x: 380, y: 290, etiqueta: 'inicia con dígito', error: 'E04' },
+    q4: { x: 380, y: 360, etiqueta: 'inicia con dígito', error: 'E04' },
     q5: { x: 690, y: 150, etiqueta: 'varios puntos', error: 'E05' },
   },
   delta: {
@@ -168,18 +168,18 @@ export const AFD_OPERADOR = {
   },
   inicial: 'q0',
   estados: {
-    q0: { x: 90, y: 230, etiqueta: 'inicio' },
-    q1: { x: 300, y: 40, etiqueta: '+ - *', acepta: 'T06' },
-    q2: { x: 300, y: 110, etiqueta: '/', acepta: 'T06' },
-    q3: { x: 520, y: 110, etiqueta: 'comentario', acepta: 'T12' },
-    q4: { x: 300, y: 180, etiqueta: '< >', acepta: 'T07' },
-    q5: { x: 520, y: 250, etiqueta: 'relacional doble', acepta: 'T07' },
-    q6: { x: 300, y: 250, etiqueta: '=', acepta: 'T08' },
-    q7: { x: 300, y: 320, etiqueta: '!', error: 'E06' },
-    q8: { x: 90, y: 400, etiqueta: '(', acepta: 'T09' },
-    q9: { x: 210, y: 420, etiqueta: ')', acepta: 'T10' },
-    q10: { x: 330, y: 420, etiqueta: ';', acepta: 'T11' },
-    q11: { x: 450, y: 400, etiqueta: '& |', error: 'E06' },
+    q0: { x: 90, y: 250, etiqueta: 'inicio' },
+    q1: { x: 330, y: 40, etiqueta: '+ - *', acepta: 'T06' },
+    q2: { x: 330, y: 115, etiqueta: '/', acepta: 'T06' },
+    q3: { x: 580, y: 115, etiqueta: 'comentario', acepta: 'T12' },
+    q4: { x: 330, y: 190, etiqueta: '< >', acepta: 'T07' },
+    q5: { x: 580, y: 265, etiqueta: 'relacional doble', acepta: 'T07' },
+    q6: { x: 330, y: 265, etiqueta: '=', acepta: 'T08' },
+    q7: { x: 330, y: 340, etiqueta: '!', error: 'E06' },
+    q8: { x: 90, y: 480, etiqueta: '(', acepta: 'T09' },
+    q9: { x: 220, y: 480, etiqueta: ')', acepta: 'T10' },
+    q10: { x: 350, y: 480, etiqueta: ';', acepta: 'T11' },
+    q11: { x: 480, y: 480, etiqueta: '& |', error: 'E06' },
   },
   delta: {
     q0: { '+-*': 'q1', '/': 'q2', '<>': 'q4', '=': 'q6', '!': 'q7', '(': 'q8', ')': 'q9', ';': 'q10', '&|': 'q11' },
@@ -231,13 +231,23 @@ export function seleccionarAFD(c) {
  * alfabeto, celdas = destino o '—'. La usan la vista de δ y la documentación.
  */
 export function tablaDelta(afd) {
-  const columnas = afd.alfabeto.map((s) => s.clase);
+  // Si algún estado transita con la clase comodín (p. ej. el comentario),
+  // se agrega la columna 'otro' para que la tabla muestre δ completa.
+  const usaOtro = Object.values(afd.delta).some((salidas) => OTRO in salidas);
+  const alfabeto = usaOtro ? [...afd.alfabeto, { clase: OTRO, etiqueta: 'otro' }] : afd.alfabeto;
   const filas = Object.keys(afd.estados).map((estado) => ({
     estado,
     ...afd.estados[estado],
-    celdas: columnas.map((clase) => afd.delta[estado]?.[clase] ?? null),
+    celdas: alfabeto.map((s) => afd.delta[estado]?.[s.clase] ?? null),
   }));
-  return { columnas: afd.alfabeto, filas };
+  return { columnas: alfabeto, filas };
+}
+
+/** Texto de una arista del diagrama; resume las que cubren casi todo el alfabeto. */
+export function etiquetaArista(afd, arista) {
+  if (!arista.clases.includes(OTRO)) return arista.etiquetas.join(', ');
+  const faltan = afd.alfabeto.filter((s) => !arista.clases.includes(s.clase)).map((s) => s.etiqueta);
+  return faltan.length ? `todo excepto ${faltan.join(', ')}` : 'cualquier carácter';
 }
 
 /**

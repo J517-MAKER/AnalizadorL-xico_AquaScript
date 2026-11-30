@@ -121,3 +121,31 @@ Preguntas abiertas para Carlos:
 1. ¿Las barras muestran las **variables del programa** (`bateria`, `profundidad`…) o un **estado propio** del dron que cambian las acciones?
 2. ¿Qué efecto exacto tiene cada acción (cuánto baja `DESCENDER(n)`, cuánta batería gasta `AVANZAR`)?
 3. ¿Qué pasa al llegar a los límites (batería ≤ 25 %, profundidad 60 m): alerta, detener la ejecución o solo indicador?
+
+## 6. Montar las vistas del motor en la interfaz final
+
+Las vistas de `src/vistas/` son independientes: cada una recibe un contenedor (`<div>`) y se actualiza con el evento del contrato. Sus estilos están en `estilos/vistas.css` (variables de color en `:root`, se pueden sobrescribir).
+
+```js
+import { VistaDiagrama } from './src/vistas/diagrama.js';      // diagrama de estados en vivo
+import { VistaTablaDelta } from './src/vistas/tabla-delta.js';  // matriz δ con celda activa
+import { VistaTraza } from './src/vistas/traza.js';             // historial de pasos
+import { VistaTokens, VistaErrores } from './src/vistas/resultados.js';
+import { VistaCinta } from './src/vistas/cinta.js';             // línea actual con el cabezal
+
+const diagrama = new VistaDiagrama(document.querySelector('#mi-diagrama'));
+const errores = new VistaErrores(document.querySelector('#mis-errores'), (error) => {
+  // al hacer clic en un error: llevar el editor a error.linea / error.columna
+});
+
+function alRecibir(evento) {
+  diagrama.actualizar(evento);
+  delta.actualizar(evento);
+  cinta.actualizar(evento);        // antes: cinta.fijarFuente(textoDelEditor)
+  traza.agregar(evento);
+  tokens.actualizar(evento.tokens);
+  errores.actualizar(evento.errores);
+}
+```
+
+`index.html` + `src/app.js` es una página **provisional** que hace exactamente esto; sirve de referencia para la interfaz final.

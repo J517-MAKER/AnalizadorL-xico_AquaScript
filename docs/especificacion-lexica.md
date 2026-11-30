@@ -83,6 +83,8 @@ Notas:
 - En el AFD de identificadores, al aceptar se consulta la tabla de palabras reservadas: si el lexema está, el token es T01; si no, T02.
 - En el AFD de operadores, q3 (comentario) también avanza con cualquier carácter que no esté en el alfabeto; solo se detiene en el fin de línea.
 
+<!-- inicio-tablas-delta (generado con: node herramientas/generar-tablas.js) -->
+
 ### Identificador / Palabra reservada (`identificador`)
 
 Expresión regular: `[A-Za-z_][A-Za-z0-9_]*`
@@ -119,20 +121,22 @@ Expresión regular: `"[^"\n]*"`
 
 Expresión regular: `[+\-*/] \| <=\|>=\|==\|!=\|<\|> \| = \| ( \| ) \| ; \| //[^\n]*`
 
-| Estado | Significado | `+ - *` | `/` | `< >` | `=` | `!` | `(` | `)` | `;` | `& \|` | `fin de línea` | Al detenerse |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| → q0 | inicio | q1 | q2 | q4 | q6 | q7 | q8 | q9 | q10 | q11 | — | — |
-| \*q1 | + - * | — | — | — | — | — | — | — | — | — | — | acepta **T06** |
-| \*q2 | / | — | q3 | — | — | — | — | — | — | — | — | acepta **T06** |
-| \*q3 | comentario | q3 | q3 | q3 | q3 | q3 | q3 | q3 | q3 | q3 | — | acepta **T12** |
-| \*q4 | < > | — | — | — | q5 | — | — | — | — | — | — | acepta **T07** |
-| \*q5 | relacional doble | — | — | — | — | — | — | — | — | — | — | acepta **T07** |
-| \*q6 | = | — | — | — | q5 | — | — | — | — | — | — | acepta **T08** |
-| q7 | ! | — | — | — | q5 | — | — | — | — | — | — | error **E06** |
-| \*q8 | ( | — | — | — | — | — | — | — | — | — | — | acepta **T09** |
-| \*q9 | ) | — | — | — | — | — | — | — | — | — | — | acepta **T10** |
-| \*q10 | ; | — | — | — | — | — | — | — | — | — | — | acepta **T11** |
-| q11 | & \| | — | — | — | — | — | — | — | — | q11 | — | error **E06** |
+| Estado | Significado | `+ - *` | `/` | `< >` | `=` | `!` | `(` | `)` | `;` | `& \|` | `fin de línea` | `otro` | Al detenerse |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| → q0 | inicio | q1 | q2 | q4 | q6 | q7 | q8 | q9 | q10 | q11 | — | — | — |
+| \*q1 | + - * | — | — | — | — | — | — | — | — | — | — | — | acepta **T06** |
+| \*q2 | / | — | q3 | — | — | — | — | — | — | — | — | — | acepta **T06** |
+| \*q3 | comentario | q3 | q3 | q3 | q3 | q3 | q3 | q3 | q3 | q3 | — | q3 | acepta **T12** |
+| \*q4 | < > | — | — | — | q5 | — | — | — | — | — | — | — | acepta **T07** |
+| \*q5 | relacional doble | — | — | — | — | — | — | — | — | — | — | — | acepta **T07** |
+| \*q6 | = | — | — | — | q5 | — | — | — | — | — | — | — | acepta **T08** |
+| q7 | ! | — | — | — | q5 | — | — | — | — | — | — | — | error **E06** |
+| \*q8 | ( | — | — | — | — | — | — | — | — | — | — | — | acepta **T09** |
+| \*q9 | ) | — | — | — | — | — | — | — | — | — | — | — | acepta **T10** |
+| \*q10 | ; | — | — | — | — | — | — | — | — | — | — | — | acepta **T11** |
+| q11 | & \| | — | — | — | — | — | — | — | — | q11 | — | — | error **E06** |
+
+<!-- fin-tablas-delta -->
 
 ## 6. Decisiones de diseño del equipo
 

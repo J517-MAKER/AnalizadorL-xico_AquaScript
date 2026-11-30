@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AquaScript — Analizador léxico</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos/vistas.css">
+  <link rel="stylesheet" href="estilos/app.css">
+</head>
+<body>
+  <!--
+    Página PROVISIONAL para probar el motor y las vistas del analizador.
+    La interfaz final (editor con resaltado, simulador del dron) es de Carlos;
+    ahí se montan las mismas vistas de src/vistas/ con el contrato JSON.
+  -->
+  <header class="barra">
+    <div>
+      <h1>AquaScript</h1>
+      <p class="subtitulo">Analizador léxico paso a paso del dron submarino</p>
+    </div>
+    <label class="selector-ejemplo">
+      Cargar ejemplo
+      <select id="ejemplo">
+        <option value="programa_4_1.aqua">Programa de la Actividad 4.1</option>
+        <option value="operadores.aqua">Operadores y casos límite</option>
+        <option value="errores_lexicos.aqua">Errores léxicos</option>
+      </select>
+    </label>
+  </header>
+
+  <p class="aviso-servidor" id="aviso-servidor">
+    Si ves este mensaje, la página se abrió con doble clic y el navegador bloqueó los módulos de JavaScript.
+    Ábrela con un servidor local: en VS Code, clic derecho en index.html y «Open with Live Server», o ejecuta <code>npx serve .</code> en la carpeta del proyecto.
+  </p>
+
+  <main class="tablero">
+    <section class="panel panel-editor" aria-labelledby="titulo-editor">
+      <h2 id="titulo-editor">Código fuente</h2>
+      <div class="editor">
+        <pre class="medianil" id="medianil" aria-hidden="true"></pre>
+        <textarea id="codigo" spellcheck="false" autocomplete="off" aria-label="Código AquaScript"></textarea>
+      </div>
+
+      <div class="controles" role="group" aria-label="Controles del análisis">
+        <button type="button" id="btn-caracter" title="Atajo: tecla →">Paso: carácter</button>
+        <button type="button" id="btn-token" title="Atajo: tecla ↓">Paso: token</button>
+        <button type="button" id="btn-reproducir" aria-pressed="false">Reproducir</button>
+        <button type="button" id="btn-todo" class="principal">Analizar todo</button>
+        <button type="button" id="btn-reiniciar">Reiniciar</button>
+        <label class="velocidad">
+          Velocidad
+          <input type="range" id="velocidad" min="1" max="10" value="5">
+        </label>
+      </div>
+      <p class="estado-linea" id="estado" aria-live="polite">Listo para analizar.</p>
+    </section>
+
+    <section class="panel panel-vistas" aria-label="Proceso interno del analizador">
+      <div class="pestanas" role="tablist">
+        <button type="button" role="tab" id="tab-automata" aria-controls="vista-automata" aria-selected="true">Autómata</button>
+        <button type="button" role="tab" id="tab-traza" aria-controls="vista-traza" aria-selected="false">Traza</button>
+        <button type="button" role="tab" id="tab-tokens" aria-controls="vista-tokens" aria-selected="false">Tokens <span class="contador" id="n-tokens">0</span></button>
+        <button type="button" role="tab" id="tab-errores" aria-controls="vista-errores" aria-selected="false">Errores <span class="contador contador-error" id="n-errores">0</span></button>
+      </div>
+
+      <div class="vista" role="tabpanel" id="vista-automata" aria-labelledby="tab-automata">
+        <div class="afd-selector" role="group" aria-label="Autómata a mostrar" id="afd-selector"></div>
+        <div id="cinta"></div>
+        <div class="zona-diagrama" id="diagrama"></div>
+        <p class="leyenda">
+          <span class="muestra muestra-activo"></span>estado activo
+          <span class="muestra muestra-acepta"></span>acepta un token
+          <span class="muestra muestra-error"></span>error léxico
+          <span class="muestra muestra-borde-error"></span>estado de error
+        </p>
+        <div class="zona-delta" id="delta"></div>
+      </div>
+      <div class="vista desplazable" role="tabpanel" id="vista-traza" aria-labelledby="tab-traza" hidden></div>
+      <div class="vista desplazable" role="tabpanel" id="vista-tokens" aria-labelledby="tab-tokens" hidden></div>
+      <div class="vista desplazable" role="tabpanel" id="vista-errores" aria-labelledby="tab-errores" hidden></div>
+    </section>
+  </main>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
