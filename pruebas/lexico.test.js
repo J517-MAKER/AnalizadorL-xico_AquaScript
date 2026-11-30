@@ -1,6 +1,6 @@
 // =============================================================================
 // lexico.test.js — Pruebas automatizadas del analizador léxico
-// Ejecutar:  npm test   (equivale a: node --test "pruebas/*.test.js")
+// Ejecutar:  npm test   (equivale a: node --test, que busca los *.test.js)
 // La sección "Casos de la guía" corresponde a la tabla de la Fase 5.
 // =============================================================================
 
