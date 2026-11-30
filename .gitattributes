@@ -1,0 +1,9 @@
+# Normalizacion de finales de linea independiente de la configuracion local.
+# El repositorio guarda LF; cada quien obtiene los finales de su sistema.
+* text=auto
+
+# Codigo fuente y ejemplos de AquaScript: siempre texto.
+*.aqua text
+*.js   text
+*.json text
+*.md   text

@@ -5,7 +5,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "node --test \"pruebas/*.test.js\"",
+    "test": "node --test pruebas/",
     "demo": "node herramientas/demo.js ejemplos/programa_4_1.aqua"
   }
 }
