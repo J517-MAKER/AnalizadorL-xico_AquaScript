@@ -1,0 +1,33 @@
+INICIO
+
+// Configuracion del dron submarino
+ENTERO potencia = 6;
+ENTERO profundidad = 40;
+REAL bateria = 92.5;
+CADENA mision = "Inspeccion arrecife";
+
+MOSTRAR("Mision: " + mision);
+MOSTRAR("Iniciando exploracion");
+
+SI (bateria > 25) ENTONCES
+     DESCENDER(potencia);
+     profundidad = profundidad + 5;
+SINO
+     FLOTAR();
+     MOSTRAR("Energia insuficiente");
+FIN_SI
+
+MIENTRAS (profundidad < 60) HACER
+    ESCANEAR(90);
+    AVANZAR(potencia);
+    profundidad = profundidad + 2;
+FIN_MIENTRAS
+
+bateria = bateria - 12.5;
+
+SI (bateria <= 25) ENTONCES
+    MOSTRAR("Regresar a superficie");
+    ASCENDER();
+FIN_SI
+
+FIN

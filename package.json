@@ -1,0 +1,11 @@
+{
+  "name": "analizador-lexico-aquascript",
+  "version": "0.1.0",
+  "description": "Analizador léxico visual de AquaScript con simulador de dron submarino (Lenguajes y Autómatas I, Equipo 1, 6AA)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"pruebas/*.test.js\"",
+    "demo": "node herramientas/demo.js ejemplos/programa_4_1.aqua"
+  }
+}

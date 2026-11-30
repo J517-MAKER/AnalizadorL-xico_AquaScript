@@ -1,0 +1,8 @@
+// Coincidencia más larga y casos límite válidos
+ENTERO _distancia = 100;
+REAL velocidad2 = 25.8;
+SI (velocidad2 <= 30) ENTONCES MOSTRAR("lento"); FIN_SI
+SI (_distancia >= 50) ENTONCES MOSTRAR("lejos"); FIN_SI
+SI (_distancia == 100) ENTONCES MOSTRAR("exacto"); FIN_SI
+SI (_distancia != 0) ENTONCES MOSTRAR("Zona segura"); FIN_SI
+_distancia = _distancia * 2 / 4 - 1;

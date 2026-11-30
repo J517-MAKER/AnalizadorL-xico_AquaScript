@@ -1,0 +1,11 @@
+INICIO
+// Cada línea contiene un error léxico distinto; el analizador debe reportarlos todos
+REAL potencia = 45.;
+MOSTRAR("Listo);
+ENTERO mision @ = 1;
+ENTERO 9bateria = 3;
+REAL nivel = 3.4.5;
+SI (bateria > 25 && profundidad < 60) ENTONCES
+    ENTERO profundidád = 10;
+FIN_SI
+FIN

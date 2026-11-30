@@ -1,0 +1,63 @@
+// =============================================================================
+// contrato.js — Estructura de intercambio back-end -> front-end (JSON de estado)
+// -----------------------------------------------------------------------------
+// Acuerdo técnico entre el motor (Juan) y la interfaz (Carlos). La descripción
+// completa, con ejemplos, está en docs/contrato-json.md. Si se cambia un campo
+// aquí, se actualiza también ese documento.
+// =============================================================================
+
+/** Tipos de evento que emite el escáner en cada paso. */
+export const TIPO_EVENTO = Object.freeze({
+  INICIO: 'inicio',         // antes de leer el primer carácter
+  ESPACIO: 'espacio',       // se ignoró un espacio, tabulador o salto de línea
+  TRANSICION: 'transicion', // un AFD consumió un carácter: estadoAnterior -> estadoActual
+  TOKEN: 'token',           // el AFD se detuvo en un estado de aceptación
+  ERROR: 'error',           // error léxico (estado de error o carácter inválido)
+  FIN: 'fin',               // se terminó el archivo
+});
+
+/**
+ * @typedef {Object} Posicion
+ * @property {number} indice  Índice del carácter en el código fuente (base 0).
+ * @property {number} linea   Línea (base 1).
+ * @property {number} columna Columna (base 1).
+ */
+
+/**
+ * @typedef {Object} Token
+ * @property {string} codigo         'T01'…'T12'
+ * @property {string} clasificacion  p. ej. 'Palabra reservada'
+ * @property {string} lexema
+ * @property {number} linea
+ * @property {number} columna
+ * @property {string} patron         Expresión regular aplicada
+ * @property {boolean} descartado    true para comentarios (no pasan al parser)
+ */
+
+/**
+ * @typedef {Object} ErrorLexico
+ * @property {string} codigo       'E01'…'E06'
+ * @property {string} tipo         p. ej. 'Cadena sin cerrar'
+ * @property {number} linea
+ * @property {number} columna
+ * @property {string} lexema
+ * @property {string} descripcion  Mensaje listo para mostrar
+ * @property {string} sugerencia   Cómo corregirlo
+ */
+
+/**
+ * @typedef {Object} EventoLexico
+ * @property {number} paso                 Número consecutivo del paso (1, 2, 3…)
+ * @property {string} tipo                 Uno de TIPO_EVENTO
+ * @property {Posicion} posicion           Posición del carácter procesado en este paso
+ * @property {string|null} caracter        Carácter leído (o de anticipación en token/error); null = EOF
+ * @property {string|null} clase           Clase del carácter en el alfabeto del AFD (columna de δ)
+ * @property {string|null} afd             'identificador' | 'numero' | 'cadena' | 'operador'
+ * @property {string|null} estadoAnterior  Estado antes del paso (fila de δ)
+ * @property {string|null} estadoActual    Estado después del paso (estado a iluminar)
+ * @property {string} lexemaParcial        Lexema reconocido hasta este paso
+ * @property {Token|null} token            Solo en eventos 'token'
+ * @property {ErrorLexico|null} error      Solo en eventos 'error'
+ * @property {Token[]} tokens              Lista acumulada de tokens
+ * @property {ErrorLexico[]} errores       Lista acumulada de errores
+ */
