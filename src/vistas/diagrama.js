@@ -30,6 +30,7 @@ export class VistaDiagrama {
     this.afd = null;
     this.estados = new Map();  // estado -> <g>
     this.flechas = new Map();  // 'q0->q1' -> <g>
+    this.pies = new Map();     // estado -> { texto, titulo, original }
   }
 
   /** Dibuja un AFD (solo si cambió). */
@@ -38,6 +39,7 @@ export class VistaDiagrama {
     this.afd = afd;
     this.estados.clear();
     this.flechas.clear();
+    this.pies.clear();
     this.contenedor.replaceChildren(this.#dibujar(afd));
   }
 
@@ -45,6 +47,7 @@ export class VistaDiagrama {
   limpiar() {
     for (const g of this.estados.values()) g.classList.remove('activo', 'acepto', 'fallo');
     for (const g of this.flechas.values()) g.classList.remove('activa');
+    for (const p of this.pies.values()) this.#ponerPie(p, p.original);
   }
 
   /** Aplica un evento del escáner (ver src/contrato.js). */
@@ -58,9 +61,21 @@ export class VistaDiagrama {
       this.flechas.get(`${evento.estadoAnterior}->${evento.estadoActual}`)?.classList.add('activa');
     } else if (evento.tipo === 'token') {
       estado?.classList.add('acepto');
+      // El AFD de identificadores acepta T02, pero al aceptar se consulta la tabla
+      // de reservadas: si el token real es otro (T01), se muestra ese en el pie.
+      const pie = this.pies.get(evento.estadoActual);
+      if (pie && evento.token && evento.token.codigo !== pie.original.codigo) {
+        this.#ponerPie(pie, { codigo: evento.token.codigo, etiqueta: evento.token.clasificacion.toLowerCase() });
+      }
     } else if (evento.tipo === 'error') {
       estado?.classList.add('fallo');
     }
+  }
+
+  /** Cambia el texto del pie de un estado de aceptación (y su tooltip). */
+  #ponerPie(pie, { codigo, etiqueta }) {
+    pie.texto.firstChild.nodeValue = `${codigo} ${etiqueta}`;
+    pie.titulo.textContent = `${codigo}: ${TOKENS[codigo].clasificacion}`;
   }
 
   #dibujar(afd) {
@@ -137,7 +152,10 @@ export class VistaDiagrama {
       const codigo = info.acepta ?? info.error;
       const pie = codigo ? `${codigo} ${info.etiqueta}` : info.etiqueta;
       const texto = nodo('text', { x: info.x, y: info.y + R + 16, class: 'pie-estado', 'text-anchor': 'middle' }, g, pie);
-      if (info.acepta) nodo('title', {}, texto, `${info.acepta}: ${TOKENS[info.acepta].clasificacion}`);
+      if (info.acepta) {
+        const titulo = nodo('title', {}, texto, `${info.acepta}: ${TOKENS[info.acepta].clasificacion}`);
+        this.pies.set(q, { texto, titulo, original: { codigo: info.acepta, etiqueta: info.etiqueta } });
+      }
       this.estados.set(q, g);
     }
     return svg;

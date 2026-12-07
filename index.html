@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AquaScript — Analizador léxico</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -39,10 +40,7 @@
   <main class="tablero">
     <section class="panel panel-editor" aria-labelledby="titulo-editor">
       <h2 id="titulo-editor">Código fuente</h2>
-      <div class="editor">
-        <pre class="medianil" id="medianil" aria-hidden="true"></pre>
-        <textarea id="codigo" spellcheck="false" autocomplete="off" aria-label="Código AquaScript"></textarea>
-      </div>
+      <div class="editor" id="editor"></div>
 
       <div class="controles" role="group" aria-label="Controles del análisis">
         <button type="button" id="btn-caracter" title="Atajo: tecla →">Paso: carácter</button>

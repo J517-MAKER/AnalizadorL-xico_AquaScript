@@ -18,12 +18,14 @@ AquaScript es un lenguaje para controlar un dron submarino. Este proyecto es una
 | Vistas: diagrama de estados, tabla δ, cinta, traza, tokens y errores | ✅ |
 | Página provisional para probar las vistas (`index.html`) | ✅ |
 | Parser descendente e intérprete | ⏳ |
-| Editor y simulador del dron (Carlos) | ⏳ |
+| Editor con resaltado y análisis en vivo (Carlos) | ✅ |
+| Simulador del dron (Carlos) | ⏳ |
 
 ## Estructura
 
 ```
-index.html               Página provisional (editor simple + vistas del motor)
+index.html               Página provisional (editor con resaltado + vistas del motor)
+favicon.svg              Ícono de la pestaña
 estilos/                 vistas.css (componentes) y app.css (página provisional)
 src/
   app.js                 Conecta el motor con las vistas en la página provisional
@@ -33,7 +35,8 @@ src/
     clases.js            Clasificación de caracteres
     afd.js               Los 4 AFD (δ, estados, coordenadas para SVG)
     escaner.js           Escáner paso a paso (generador) + clase Analizador
-  vistas/                diagrama.js, tabla-delta.js, cinta.js, traza.js, resultados.js
+  vistas/                diagrama.js, tabla-delta.js, cinta.js, traza.js, resultados.js,
+                         editor.js (editor con resaltado) y tramos.js (su lógica, probada en Node)
 ejemplos/                Programas .aqua de prueba
 pruebas/                 Pruebas automatizadas (node:test)
 herramientas/            demo.js (análisis en consola), generar-tablas.js (tablas δ del doc)

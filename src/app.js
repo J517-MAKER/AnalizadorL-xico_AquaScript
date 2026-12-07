@@ -14,11 +14,10 @@ import { VistaTablaDelta } from './vistas/tabla-delta.js';
 import { VistaTraza, describirEvento } from './vistas/traza.js';
 import { VistaTokens, VistaErrores } from './vistas/resultados.js';
 import { VistaCinta } from './vistas/cinta.js';
+import { VistaEditor } from './vistas/editor.js';
 
 const $ = (id) => document.getElementById(id);
 
-const codigo = $('codigo');
-const medianil = $('medianil');
 const estado = $('estado');
 const botones = {
   caracter: $('btn-caracter'),
@@ -29,12 +28,18 @@ const botones = {
 };
 
 const vistas = {
+  editor: new VistaEditor($('editor'), {
+    alCambiar: alCambiarCodigo,
+    alBloqueado: () => {
+      estado.textContent = 'El editor está bloqueado mientras se analiza. Usa «Reiniciar» para volver a escribir.';
+    },
+  }),
   diagrama: new VistaDiagrama($('diagrama')),
   delta: new VistaTablaDelta($('delta')),
   cinta: new VistaCinta($('cinta')),
   traza: new VistaTraza($('vista-traza')),
   tokens: new VistaTokens($('vista-tokens')),
-  errores: new VistaErrores($('vista-errores'), irALinea),
+  errores: new VistaErrores($('vista-errores'), (error) => vistas.editor.irA(error)),
 };
 
 let analizador = null;
@@ -49,16 +54,15 @@ let temporizador = null;
 function preparar({ forzar = false } = {}) {
   if (!forzar && !codigoCambio && analizador && !analizador.terminado) return;
   detenerReproduccion();
-  analizador = new Analizador(codigo.value);
+  analizador = new Analizador(vistas.editor.texto);
   codigoCambio = false;
   vistas.traza.reiniciar();
   vistas.tokens.reiniciar();
   vistas.errores.reiniciar();
-  vistas.cinta.fijarFuente(codigo.value);
+  vistas.cinta.fijarFuente(vistas.editor.texto);
   vistas.diagrama.limpiar();
   vistas.delta.limpiar();
   actualizarContadores([], []);
-  pintarMedianil([]);
   habilitarPasos(true);
 }
 
@@ -67,18 +71,20 @@ function aplicar(eventos) {
   if (!eventos.length) return;
   vistas.traza.agregar(eventos);
   const e = eventos.at(-1);
+  vistas.editor.modoAnalisis();
+  vistas.editor.actualizar(e);
   vistas.diagrama.actualizar(e);
   vistas.delta.actualizar(e);
   vistas.cinta.actualizar(e);
   vistas.tokens.actualizar(e.tokens);
   vistas.errores.actualizar(e.errores);
   actualizarContadores(e.tokens, e.errores);
-  pintarMedianil(e.errores);
   if (e.afd) marcarAFD(e.afd);
   estado.textContent = `Paso ${e.paso}, línea ${e.posicion.linea}, columna ${e.posicion.columna}: ${describirEvento(e)}`;
   if (analizador.terminado) {
     habilitarPasos(false);
     detenerReproduccion();
+    vistas.editor.modoEdicion();
   }
 }
 
@@ -100,6 +106,7 @@ function analizarTodo() {
 
 function reiniciar() {
   preparar({ forzar: true });
+  vistas.editor.mostrarSinAnalizar(); // todo en gris: el análisis empieza de cero
   vistas.cinta.limpiar();
   estado.textContent = 'Listo para analizar.';
 }
@@ -141,32 +148,19 @@ function habilitarPasos(activo) {
 }
 
 // ---------------------------------------------------------------------------
-// Editor provisional: números de línea, errores y navegación
+// Editor y contadores
 // ---------------------------------------------------------------------------
 
-function pintarMedianil(errores) {
-  const lineas = codigo.value.split('\n').length;
-  const conError = new Set(errores.map((e) => e.linea));
-  const fragmento = document.createDocumentFragment();
-  for (let i = 1; i <= lineas; i++) {
-    const span = document.createElement('span');
-    span.textContent = i;
-    if (conError.has(i)) span.className = 'con-error';
-    fragmento.append(span, '\n');
-  }
-  medianil.replaceChildren(fragmento);
-  medianil.scrollTop = codigo.scrollTop;
-}
-
-/** Selecciona en el editor la línea de un error. */
-function irALinea(error) {
-  const lineas = codigo.value.split('\n');
-  const inicio = lineas.slice(0, error.linea - 1).reduce((s, l) => s + l.length + 1, 0);
-  const desde = inicio + error.columna - 1;
-  codigo.focus();
-  codigo.setSelectionRange(desde, desde + error.lexema.length);
-  const alto = parseFloat(getComputedStyle(codigo).lineHeight) || 20;
-  codigo.scrollTop = Math.max(0, (error.linea - 4) * alto);
+/** El usuario editó el código (solo puede hacerlo fuera del análisis). */
+function alCambiarCodigo() {
+  codigoCambio = true;
+  detenerReproduccion();
+  habilitarPasos(true);
+  // Los paneles eran del código anterior: sus líneas y columnas ya no sirven.
+  vistas.tokens.reiniciar();
+  vistas.errores.reiniciar();
+  actualizarContadores([], []);
+  estado.textContent = 'El código cambió: el siguiente paso empieza el análisis desde el principio.';
 }
 
 function actualizarContadores(tokens, errores) {
@@ -217,9 +211,10 @@ async function cargarEjemplo(nombre) {
   try {
     const respuesta = await fetch(`ejemplos/${nombre}`);
     if (!respuesta.ok) throw new Error(respuesta.statusText);
-    codigo.value = (await respuesta.text()).replace(/\r\n/g, '\n');
+    vistas.editor.texto = (await respuesta.text()).replace(/\r\n/g, '\n');
     codigoCambio = true;
     reiniciar();
+    vistas.editor.modoEdicion(); // un ejemplo recién cargado se ve coloreado
   } catch {
     estado.textContent = `No se pudo cargar ejemplos/${nombre}. Abre el proyecto con un servidor local.`;
   }
@@ -236,27 +231,11 @@ botones.todo.addEventListener('click', analizarTodo);
 botones.reiniciar.addEventListener('click', reiniciar);
 $('ejemplo').addEventListener('change', (ev) => cargarEjemplo(ev.target.value));
 
-codigo.addEventListener('input', () => {
-  codigoCambio = true;
-  detenerReproduccion();
-  habilitarPasos(true);
-  pintarMedianil([]);
-  estado.textContent = 'El código cambió: el siguiente paso empieza el análisis desde el principio.';
-});
-codigo.addEventListener('scroll', () => { medianil.scrollTop = codigo.scrollTop; });
-codigo.addEventListener('keydown', (ev) => {
-  // Tab inserta 4 espacios en lugar de salir del editor (Esc + Tab para salir).
-  if (ev.key === 'Tab' && !ev.shiftKey) {
-    ev.preventDefault();
-    codigo.setRangeText('    ', codigo.selectionStart, codigo.selectionEnd, 'end');
-    codigo.dispatchEvent(new Event('input'));
-  }
-  if (ev.key === 'Escape') codigo.blur();
-});
-
-// Atajos fuera del editor: → paso por carácter, ↓ paso por token.
+// Atajos: → paso por carácter, ↓ paso por token. Funcionan fuera de los campos
+// de texto y también dentro del editor mientras está bloqueado por el análisis.
 document.addEventListener('keydown', (ev) => {
-  if (ev.target.closest('textarea, input, select')) return;
+  const campo = ev.target.closest('textarea, input, select');
+  if (campo && !(campo.tagName === 'TEXTAREA' && campo.readOnly)) return;
   if (ev.key === 'ArrowRight' && !botones.caracter.disabled) { ev.preventDefault(); pasoCaracter(); }
   if (ev.key === 'ArrowDown' && !botones.token.disabled) { ev.preventDefault(); pasoToken(); }
 });

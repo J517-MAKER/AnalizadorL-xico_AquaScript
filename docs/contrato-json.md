@@ -122,6 +122,40 @@ Preguntas abiertas para Carlos:
 2. ¿Qué efecto exacto tiene cada acción (cuánto baja `DESCENDER(n)`, cuánta batería gasta `AVANZAR`)?
 3. ¿Qué pasa al llegar a los límites (batería ≤ 25 %, profundidad 60 m): alerta, detener la ejecución o solo indicador?
 
+### 5.1 Respuestas propuestas por Carlos (pendientes de acuerdo)
+
+**Principio:** el programa lleva la cuenta de su estado, como en la Actividad 4.1 (`profundidad = profundidad + 5;`, `bateria = bateria - 12.5;`). Las acciones del dron son **órdenes con efecto visual** y no modifican variables. Así el intérprete no cambia y no hay identificadores con significado especial.
+
+1. **Barras = variables del programa.** Leen el campo `variables` de cada evento de ejecución (sección 4). Si el programa no declara una variable (p. ej. `bateria`), su barra muestra «—». La posición vertical del dron se dibuja a partir de `profundidad` y se anima cuando cambia.
+2. **Efecto de cada acción** (el argumento de `DESCENDER`/`AVANZAR` es la **potencia** del motor, como en `DESCENDER(potencia)`, no una distancia):
+
+   | Acción | Efecto en pantalla |
+   |---|---|
+   | `DESCENDER(p)` / `ASCENDER()` | Animación de propulsores verticales; `p` regula la intensidad |
+   | `AVANZAR(p)` | Propulsor trasero y desplazamiento del fondo según `p` |
+   | `FLOTAR()` | El dron se mantiene y se mece en su lugar |
+   | `ESCANEAR(g)` | Barrido del sonar de `g` grados |
+   | `MOSTRAR(x)` | Texto en la terminal inferior |
+
+3. **Límites = solo indicadores.** La barra cambia de color al cruzar 25 % de batería o 60 m de profundidad. Qué hacer en esos casos lo decide el programa con `SI`/`MIENTRAS`. La ejecución solo se detiene por errores del intérprete (variable no declarada, argumento inválido como `ESCANEAR(500)`, etc.), que define el intérprete.
+
+**Consecuencia para la interfaz:** `estado()` ya no es necesario, porque las barras leen `variables` del evento. El objeto `dron` quedaría solo con las acciones:
+
+```js
+const dron = {
+  DESCENDER(potencia) {}, ASCENDER() {}, AVANZAR(potencia) {}, FLOTAR() {}, ESCANEAR(grados) {},
+  MOSTRAR(texto) {},
+};
+```
+
+### 5.2 Pendiente para acordar con el parser
+
+Todavía no hay gramática escrita; varias reglas solo se deducen del ejemplo de la 4.1. Conviene fijarlas antes de programar el parser y el dron:
+- Argumentos de cada acción (cuáles llevan uno y cuáles ninguno; tipo esperado).
+- Si `+` concatena cadenas (`"Mision: " + mision`) y qué tipos admite `MOSTRAR`.
+- Números negativos: `-5` son dos tokens (T06 + T03), así que el parser necesita el menos unario.
+- Reglas de tipos en asignaciones (`ENTERO` ← `REAL`: ¿error o truncar?).
+
 ## 6. Montar las vistas del motor en la interfaz final
 
 Las vistas de `src/vistas/` son independientes: cada una recibe un contenedor (`<div>`) y se actualiza con el evento del contrato. Sus estilos están en `estilos/vistas.css` (variables de color en `:root`, se pueden sobrescribir).
@@ -147,5 +181,31 @@ function alRecibir(evento) {
   errores.actualizar(evento.errores);
 }
 ```
+
+### Editor con resaltado (`VistaEditor`)
+
+```js
+import { VistaEditor } from './src/vistas/editor.js';
+
+const editor = new VistaEditor(document.querySelector('#mi-editor'), {
+  alCambiar: () => { /* el usuario editó: el próximo paso empieza un análisis nuevo */ },
+});
+
+editor.texto = codigoInicial;          // leer o asignar el código (al asignar, se recolorea)
+new Analizador(editor.texto);          // el analizador recibe el mismo texto
+
+function alRecibir(evento) {
+  editor.modoAnalisis();               // solo lectura mientras el análisis está en curso
+  editor.actualizar(evento);           // gris lo no leído, cursor, lexema en construcción, colores
+  if (evento.tipo === 'fin') editor.modoEdicion();   // vuelve a permitir escribir
+}
+
+// Botón «Reiniciar»: se puede escribir, pero todo se ve en gris (sin analizar).
+editor.mostrarSinAnalizar();
+
+// En el panel de errores: new VistaErrores(contenedor, (error) => editor.irA(error));
+```
+
+El editor crea dentro del contenedor los números de línea, un `<pre>` con los colores y un `<textarea>` transparente encima. El contenedor solo necesita un tamaño (alto) definido. Los colores por categoría son variables `--tk-*` en `estilos/vistas.css`; la lógica que decide qué color lleva cada parte está en `src/vistas/tramos.js` y tiene pruebas en `pruebas/tramos.test.js`.
 
 `index.html` + `src/app.js` es una página **provisional** que hace exactamente esto; sirve de referencia para la interfaz final.

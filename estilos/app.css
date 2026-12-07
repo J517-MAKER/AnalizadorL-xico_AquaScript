@@ -61,46 +61,12 @@ input { font: inherit; color: inherit; }
 }
 .panel-editor { position: sticky; top: 1rem; display: grid; gap: 0.75rem; }
 
-/* ---------- Editor provisional ---------- */
+/* ---------- Editor (tamaño en la página; el resto está en vistas.css) ---------- */
 .editor {
-  display: grid;
-  grid-template-columns: auto 1fr;
   height: min(62vh, 560px);
   border: 1px solid var(--linea);
   border-radius: 4px;
-  background: #fff;
-  overflow: hidden;
 }
-.medianil,
-#codigo {
-  margin: 0;
-  padding: 0.6rem 0.5rem;
-  font-family: var(--fuente-codigo);
-  font-size: 0.92rem;
-  line-height: 1.5;
-}
-.medianil {
-  min-width: 3rem;
-  text-align: right;
-  color: var(--tinta-suave);
-  background: var(--papel);
-  border-right: 1px solid var(--linea);
-  overflow: hidden;
-  user-select: none;
-}
-.medianil .con-error { color: #fff; background: var(--error); font-weight: 700; padding: 0 0.2rem; border-radius: 2px; }
-#codigo {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  resize: none;
-  white-space: pre;
-  overflow: auto;
-  color: var(--tinta);
-  background: transparent;
-  tab-size: 4;
-}
-#codigo:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--activo); }
 
 /* ---------- Controles ---------- */
 .controles { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
