@@ -80,11 +80,14 @@ export function textoInstruccion(evento) {
   switch (evento.tipo) {
     case 'fin_ejecucion':
       return 'Programa terminado';
-    case 'error_ejecucion':
-      return `Línea ${evento.error?.linea ?? evento.linea}: ${evento.error?.descripcion ?? 'error de ejecución'}`;
+    case 'error_ejecucion': {
+      const linea = evento.error?.linea ?? evento.linea;
+      return `${linea == null ? 'Manual' : `Línea ${linea}`}: ${evento.error?.descripcion ?? 'error de ejecución'}`;
+    }
     default: {
+      // linea null = acción del control manual (botones de la pestaña Dron)
       const resultado = evento.condicion ? ` → ${evento.condicion.valor ? 'verdadero' : 'falso'}` : '';
-      return `Línea ${evento.linea}: ${evento.instruccion}${resultado}`;
+      return `${evento.linea == null ? 'Manual' : `Línea ${evento.linea}`}: ${evento.instruccion}${resultado}`;
     }
   }
 }

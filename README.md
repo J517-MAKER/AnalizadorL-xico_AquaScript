@@ -40,6 +40,8 @@ src/
                          dron.js (simulador del dron) y dron-calculos.js (su lógica, probada en Node)
   dron/
     demo.js              PROVISIONAL: ejecución de ejemplo del programa 4.1 (se quita con el intérprete)
+    manual.js            Botones del control manual (eventos con la forma del contrato)
+    potencia-codigo.js   Leer y reescribir «ENTERO potencia = N;» para el deslizador
 ejemplos/                Programas .aqua de prueba
 pruebas/                 Pruebas automatizadas (node:test)
 herramientas/            demo.js (análisis en consola), generar-tablas.js (tablas δ del doc)
@@ -67,7 +69,9 @@ Los módulos de JavaScript no cargan si `index.html` se abre con doble clic. Usa
 
 Controles: *Paso: carácter* (tecla →), *Paso: token* (tecla ↓), *Reproducir* con velocidad ajustable, *Analizar todo* y *Reiniciar*.
 
-**Simulador del dron:** la pestaña «Dron» está oculta por defecto; aparece con «+ Dron» (y se oculta con «–») o con «▶ Ejecutar», que además corre el programa. Dentro de la pestaña: *Ejecutar/Pausar*, *Paso* (una instrucción) y *Detener*. Mientras se ejecuta, la línea en curso se marca en el editor (por ahora solo si el código es el del programa 4.1; ver abajo). Si cambias un AFD en `afd.js`, regenera las tablas de la documentación con `node herramientas/generar-tablas.js`.
+**Simulador del dron:** la pestaña «Dron» está oculta por defecto; aparece con «+ Dron» (y se oculta con «–») o con «▶ Ejecutar», que además corre el programa. Dentro de la pestaña: *Ejecutar/Pausar*, *Paso* (una instrucción) y *Detener*. Mientras se ejecuta, la línea en curso se marca en el editor (por ahora solo si el código es el del programa 4.1; ver abajo).
+
+**Control manual:** botones *Descender*, *Ascender*, *Avanzar*, *Flotar* y *Escanear 90°* para mover el dron sin programa (bajan y suben tantos metros como la potencia y gastan batería; *Detener* recarga). El deslizador **Potencia** (0–10) reescribe la línea `ENTERO potencia = …;` del editor, así la siguiente ejecución usa ese valor sin escribir el código a mano. Con un programa en curso, el control manual se desactiva. Si cambias un AFD en `afd.js`, regenera las tablas de la documentación con `node herramientas/generar-tablas.js`.
 
 ### Pendiente para Juan: demostración del dron
 

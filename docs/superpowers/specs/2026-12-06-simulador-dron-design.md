@@ -21,7 +21,7 @@ El parser y el intérprete son trabajo de **Juan** (Actividad 5) y todavía no e
 - Parser, analizador sintáctico, semántico o intérprete (son de Juan).
 - Ejecutar código distinto del programa 4.1 mientras no exista el intérprete.
 - ~~Resaltar en el editor la línea que se ejecuta~~ → **Cambio pedido por Carlos después de la entrega:** la línea se marca en el editor, pero solo mientras el código del editor sea igual al del programa 4.1; si se modifica, deja de marcarse y aparece un aviso. Debe cambiarse (marcar siempre) cuando el intérprete funcione con cualquier código.
-- 3D real, sonido, controles manuales del dron con el teclado.
+- 3D real, sonido. (~~Controles manuales~~ → Carlos los pidió después: ver `2026-12-06-control-manual-dron-design.md`.)
 
 ## Anti-metas
 

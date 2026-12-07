@@ -35,12 +35,14 @@ export const ARCHIVO_DEMO = 'ejemplos/programa_4_1.aqua';
  */
 export function mismoProgramaQueLaDemo(textoEditor, textoDemo) {
   if (typeof textoEditor !== 'string' || typeof textoDemo !== 'string') return false;
-  const normalizar = (t) => t.replace(/\r\n/g, '\n').replace(/\n+$/, '');
+  // El valor de «ENTERO potencia = N;» no cuenta: lo cambia el deslizador.
+  const normalizar = (t) => t.replace(/\r\n/g, '\n').replace(/\n+$/, '')
+    .replace(/^([ \t]*ENTERO[ \t]+potencia[ \t]*=[ \t]*)-?\d+/m, '$1#');
   return normalizar(textoDemo) !== '' && normalizar(textoEditor) === normalizar(textoDemo);
 }
 
 /** Recorre el programa 4.1 y produce sus eventos (sin numerar). */
-function* programa41() {
+function* programa41(potenciaInicial) {
   const vars = {};
   const evento = (tipo, linea, instruccion, extra = {}) => ({
     tipo, linea, instruccion,
@@ -65,7 +67,7 @@ function* programa41() {
     return evento(TIPO_EJECUCION.INSTRUCCION, linea, `${nombre} = ${texto}`);
   };
 
-  yield declarar('ENTERO', 'potencia', 6, '6', 4);
+  yield declarar('ENTERO', 'potencia', potenciaInicial, String(potenciaInicial), 4);
   yield declarar('ENTERO', 'profundidad', 40, '40', 5);
   yield declarar('REAL', 'bateria', 92.5, '92.5', 6);
   yield declarar('CADENA', 'mision', 'Inspeccion arrecife', '"Inspeccion arrecife"', 7);
@@ -106,13 +108,15 @@ function* programa41() {
 
 /** Fuente de ejecución de demostración: misma interfaz que tendrá el intérprete. */
 export class DemoEjecucion {
-  constructor() {
+  /** @param {{ potencia?: number }} opciones  potencia de la línea 4 (la del deslizador) */
+  constructor({ potencia = 6 } = {}) {
     this.esDemo = true;
+    this.potencia = potencia;
     this.reiniciar();
   }
 
   reiniciar() {
-    this.generador = programa41();
+    this.generador = programa41(this.potencia);
     this.contador = 0;
     this.terminado = false;
   }

@@ -83,6 +83,32 @@ export class VistaEditor {
     this.colorear();
   }
 
+  /**
+   * Reemplaza un tramo del código como si la persona lo hubiera escrito (p. ej.
+   * el número que cambia el deslizador de potencia): entra al historial, así
+   * Ctrl+Z lo deshace; recolorea y avisa con alCambiar (por el evento input).
+   * Conserva el desplazamiento y devuelve el foco a donde estaba.
+   */
+  reemplazarRango(desde, hasta, texto) {
+    const a = this.area;
+    const { scrollTop, scrollLeft } = a;
+    const foco = document.activeElement;
+    const soloLectura = a.readOnly;
+    a.readOnly = false;            // insertText no escribe en un campo de solo lectura
+    a.focus({ preventScroll: true });
+    a.setSelectionRange(desde, hasta);
+    const hecho = document.execCommand?.('insertText', false, texto);
+    if (!hecho) {                  // navegador sin execCommand: sin deshacer, pero funciona
+      a.setRangeText(texto, desde, hasta, 'end');
+      a.dispatchEvent(new Event('input'));
+    }
+    a.readOnly = soloLectura;
+    a.scrollTop = scrollTop;
+    a.scrollLeft = scrollLeft;
+    this.sincronizarScroll();
+    if (foco && foco !== a) foco.focus({ preventScroll: true });
+  }
+
   /** Bloquea la escritura mientras el análisis está en curso. */
   modoAnalisis() {
     this.area.readOnly = true;

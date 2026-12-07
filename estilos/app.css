@@ -116,6 +116,17 @@ input { font: inherit; color: inherit; }
 .agregar-pestana:hover { background: var(--activo-suave); }
 .dron-aviso { margin: 0; padding: 0.45rem 0.7rem; border: 1px dashed var(--tinta-suave); border-radius: 4px; background: var(--papel); color: var(--tinta); font-size: 0.88rem; }
 .dron-aviso[hidden] { display: none; }
+/* Control manual del dron y deslizador de potencia */
+.dron-manual { display: grid; gap: 0.45rem; padding: 0.6rem 0.7rem; border: 1px solid var(--linea); border-radius: 4px; background: var(--superficie); }
+.dron-manual-titulo { font-size: 0.78rem; color: var(--tinta-suave); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.dron-controles button:disabled { opacity: 0.45; cursor: not-allowed; }
+.dron-controles button:disabled:hover { background: var(--superficie); }
+.dron-potencia { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; color: var(--tinta); }
+.dron-potencia input { flex: 0 1 16rem; min-width: 8rem; }
+.dron-potencia output { min-width: 2ch; font-family: var(--fuente-codigo); }
+.dron-potencia-ayuda { font-size: 0.85rem; color: var(--tinta-suave); }
+.dron-manual-nota { margin: 0; font-size: 0.88rem; color: var(--tinta); }
+.dron-manual-nota:empty, .dron-manual-nota[hidden] { display: none; }
 .contador { display: inline-block; min-width: 1.6em; padding: 0 0.35em; margin-left: 0.25rem; border-radius: 999px; background: var(--papel); color: var(--tinta); font-size: 0.8rem; text-align: center; }
 .contador-error.hay { background: var(--error); color: #fff; }
 

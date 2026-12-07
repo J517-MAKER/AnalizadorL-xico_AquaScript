@@ -96,6 +96,24 @@
           <button type="button" id="btn-dron-paso">Paso</button>
           <button type="button" id="btn-dron-detener">⏹ Detener</button>
         </div>
+        <div class="dron-manual" role="group" aria-labelledby="dron-manual-titulo">
+          <span class="dron-manual-titulo" id="dron-manual-titulo">Control manual</span>
+          <div class="dron-controles" id="dron-manual-botones">
+            <button type="button" data-accion="DESCENDER">⬇ Descender</button>
+            <button type="button" data-accion="ASCENDER">⬆ Ascender</button>
+            <button type="button" data-accion="AVANZAR">➡ Avanzar</button>
+            <button type="button" data-accion="FLOTAR">〰 Flotar</button>
+            <button type="button" data-accion="ESCANEAR">◎ Escanear 90°</button>
+          </div>
+          <label class="dron-potencia">
+            Potencia
+            <input type="range" id="dron-potencia" min="0" max="10" step="1" value="6" aria-describedby="dron-potencia-ayuda">
+            <output id="dron-potencia-valor" for="dron-potencia">6</output>
+          </label>
+          <span class="dron-potencia-ayuda" id="dron-potencia-ayuda">Cambia «ENTERO potencia = …;» en el código.</span>
+          <p class="dron-manual-nota" id="dron-potencia-nota" hidden>El código no declara «ENTERO potencia = …;»: el deslizador no tiene qué cambiar.</p>
+          <p class="dron-manual-nota" id="dron-manual-nota" aria-live="polite"></p>
+        </div>
       </div>
     </section>
   </main>

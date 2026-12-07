@@ -232,6 +232,10 @@ dron.reiniciar();                                 // dron en la superficie, barr
 
 Los cálculos (profundidad → altura, barras, intensidad de cada acción) están en `src/vistas/dron-calculos.js`, con pruebas en `pruebas/dron.test.js`.
 
+**Control manual.** Los botones de la pestaña Dron producen eventos con la misma forma (`src/dron/manual.js`), con `linea: null`; la vista los muestra como «Manual: DESCENDER(6)». No vienen del intérprete y no marcan líneas en el editor.
+
+**Deslizador de potencia.** No pasa ningún valor al intérprete: reescribe la línea `ENTERO potencia = N;` del editor (`src/dron/potencia-codigo.js` y `editor.reemplazarRango(desde, hasta, texto)`, que cuenta como una edición y se deshace con Ctrl+Z); si el código cambia la potencia con un programa en curso, este se detiene. Así, el intérprete solo tiene que ejecutar el código del editor; **no hace falta ningún campo nuevo en el contrato**.
+
 `index.html` + `src/app.js` es una página **provisional** que hace exactamente esto; sirve de referencia para la interfaz final.
 
 ## 7. Pendiente para Juan: quitar la demostración del dron
@@ -242,5 +246,7 @@ Mientras no existe el intérprete, «Ejecutar» reproduce una **demostración pr
 2. En `src/app.js`, cambiar las **dos** líneas marcadas `// QUITAR-DEMO` (el `import` y la que crea la fuente) para usar el intérprete (misma interfaz: `paso()`, `terminado`, `reiniciar()`, `esDemo = false`). Si solo se borra `demo.js`, el `import` roto deja toda la página sin cargar; la prueba `pruebas/demo.test.js` vigila que esas líneas estén marcadas.
 3. Habilitar «Ejecutar» solo si el análisis léxico (y sintáctico) terminó sin errores.
 4. **Marca de la línea en el editor.** Hoy la línea que se ejecuta se marca en el editor (`VistaEditor.marcarEjecucion(linea)`) **solo si el código del editor es igual al del programa 4.1**; si se modifica, se deja de marcar y aparece el aviso «El código del editor ya no es el programa de la Actividad 4.1…». **Esto debe cambiarse cuando el intérprete funcione con cualquier código:** marcar siempre `evento.linea` y borrar en `src/app.js` la comparación (`textoDemo`, `codigoEsElDeLaDemo()`, el `fetch` del archivo de la demo) y en `index.html` el aviso `#dron-aviso-editor`. Todas esas líneas están marcadas `QUITAR-DEMO`.
+
+5. En `prepararFuente()` de `src/app.js`, borrar la línea `QUITAR-DEMO` que le pasa la potencia a la demo: el intérprete la lee del código, que el deslizador ya reescribe.
 
 El aviso de demostración desaparece solo, porque depende de `esDemo`; sus comentarios `QUITAR-DEMO` en `index.html` también se pueden borrar.

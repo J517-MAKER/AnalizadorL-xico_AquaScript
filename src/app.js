@@ -16,6 +16,8 @@ import { VistaTokens, VistaErrores } from './vistas/resultados.js';
 import { VistaCinta } from './vistas/cinta.js';
 import { VistaEditor } from './vistas/editor.js';
 import { VistaDron } from './vistas/dron.js';
+import { accionManual } from './dron/manual.js';
+import { leerPotencia, rangoPotencia } from './dron/potencia-codigo.js';
 import { DemoEjecucion, ARCHIVO_DEMO, mismoProgramaQueLaDemo } from './dron/demo.js'; // QUITAR-DEMO: importar aquí el intérprete de Juan
 
 const $ = (id) => document.getElementById(id);
@@ -163,7 +165,11 @@ function alCambiarCodigo() {
   vistas.errores.reiniciar();
   actualizarContadores([], []);
   estado.textContent = 'El código cambió: el siguiente paso empieza el análisis desde el principio.';
+  // QUITAR-DEMO: la demo fijó su potencia al empezar; si el código ahora dice
+  // otra (a mano o con el deslizador), se detiene y la siguiente ejecución la usa.
+  if (programaEnCurso() && leerPotencia(vistas.editor.texto) !== fuenteEjecucion.potencia) detenerEjecucion();
   actualizarMarcaEditor(); // QUITAR-DEMO: si el código ya no es el de la demo, se deja de marcar la línea
+  sincronizarDeslizador();
 }
 
 function actualizarContadores(tokens, errores) {
@@ -275,15 +281,26 @@ function ocultarPestanaDron() {
   seleccionarPestana($('tab-automata'));
 }
 
+/** Al empezar un programa: escena limpia (sin restos del control manual) y la demo toma la potencia del editor. */
+function prepararFuente() {
+  fuenteEjecucion.potencia = leerPotencia(vistas.editor.texto) ?? 6; // QUITAR-DEMO: el intérprete lee el código
+  fuenteEjecucion.reiniciar();
+  vistaDron.reiniciar();
+}
+
 /** Avanza una instrucción. Devuelve false si ya no hay más. */
 function pasoEjecucion() {
+  if (!ultimoEventoEjecucion) prepararFuente();
   const e = fuenteEjecucion.paso();
-  if (!e) { ejecucionTerminada = true; pausarEjecucion(); return false; }
+  if (!e) { ejecucionTerminada = true; pausarEjecucion(); actualizarControlesManuales(); return false; }
   vistaDron.actualizar(e);
   ultimoEventoEjecucion = e;
+  variablesEscena = e.variables ?? variablesEscena;
   actualizarMarcaEditor();
-  if (e.tipo === 'error_ejecucion' || e.tipo === 'fin_ejecucion') { ejecucionTerminada = true; pausarEjecucion(); return false; }
-  return true;
+  const fin = e.tipo === 'error_ejecucion' || e.tipo === 'fin_ejecucion';
+  if (fin) { ejecucionTerminada = true; pausarEjecucion(); }
+  actualizarControlesManuales();
+  return !fin;
 }
 
 function marcarBotonEjecutar(corriendo) {
@@ -313,7 +330,9 @@ function volverAlInicio() {
   vistaDron.reiniciar();
   ejecucionTerminada = false;
   ultimoEventoEjecucion = null;
+  variablesEscena = {}; // «Detener» también recarga la batería del control manual
   actualizarMarcaEditor();
+  actualizarControlesManuales();
 }
 
 function detenerEjecucion() {
@@ -339,6 +358,60 @@ function pasoManualEjecucion() {
 }
 
 // ---------------------------------------------------------------------------
+// Control manual del dron y deslizador de potencia
+// ---------------------------------------------------------------------------
+
+const deslizador = $('dron-potencia');
+let variablesEscena = {}; // lo que muestra la escena: de ahí parte el control manual
+let pasoManual = 0;
+
+/** Hay un programa empezado y sin terminar (corriendo o en pausa). */
+function programaEnCurso() {
+  return ultimoEventoEjecucion !== null && !ejecucionTerminada;
+}
+
+/** Botones manuales: desactivados con un programa en curso o sin batería. */
+function actualizarControlesManuales() {
+  const ocupado = programaEnCurso();
+  const bateria = variablesEscena?.bateria?.valor;
+  const sinBateria = typeof bateria === 'number' && bateria <= 0;
+  for (const b of $('dron-manual-botones').querySelectorAll('button')) b.disabled = ocupado || sinBateria;
+  $('dron-manual-nota').textContent = ocupado
+    ? 'Hay un programa en curso: usa «⏹ Detener» para manejar el dron a mano.'
+    : sinBateria ? 'Batería agotada: usa «⏹ Detener» para recargar.' : '';
+}
+
+function accionManualDron(nombre) {
+  if (programaEnCurso()) return;
+  pasoManual += 1;
+  const e = accionManual(nombre, Number(deslizador.value), variablesEscena, pasoManual);
+  vistaDron.actualizar(e);
+  variablesEscena = e.variables;
+  actualizarControlesManuales();
+}
+
+/** El deslizador refleja la «ENTERO potencia = N;» del código (o se desactiva). */
+function sincronizarDeslizador() {
+  const p = leerPotencia(vistas.editor.texto);
+  deslizador.disabled = p === null;
+  if (p !== null) deslizador.value = String(Math.min(10, Math.max(0, p)));
+  $('dron-potencia-valor').textContent = p === null ? '—' : String(p);
+  $('dron-potencia-nota').hidden = p !== null;
+}
+
+/**
+ * Mover el deslizador reescribe la potencia en el código como una edición
+ * (Ctrl+Z la deshace). alCambiarCodigo reinicia el análisis léxico y, si hay
+ * un programa en curso, lo detiene.
+ */
+function alMoverDeslizador() {
+  const rango = rangoPotencia(vistas.editor.texto);
+  if (!rango) { sincronizarDeslizador(); return; }
+  vistas.editor.reemplazarRango(rango.desde, rango.hasta, String(Number(deslizador.value)));
+  vistas.editor.modoEdicion();
+}
+
+// ---------------------------------------------------------------------------
 // Ejemplos
 // ---------------------------------------------------------------------------
 
@@ -351,6 +424,7 @@ async function cargarEjemplo(nombre) {
     reiniciar();
     vistas.editor.modoEdicion(); // un ejemplo recién cargado se ve coloreado
     actualizarMarcaEditor(); // QUITAR-DEMO: ¿el ejemplo cargado es el programa de la demo?
+    sincronizarDeslizador();
   } catch {
     estado.textContent = `No se pudo cargar ejemplos/${nombre}. Abre el proyecto con un servidor local.`;
   }
@@ -372,6 +446,11 @@ $('btn-quitar-dron').addEventListener('click', ocultarPestanaDron);
 botonesDron.ejecutar.addEventListener('click', alternarEjecucion);
 botonesDron.paso.addEventListener('click', pasoManualEjecucion);
 botonesDron.detener.addEventListener('click', detenerEjecucion);
+$('dron-manual-botones').addEventListener('click', (ev) => {
+  const boton = ev.target.closest('button[data-accion]');
+  if (boton && !boton.disabled) accionManualDron(boton.dataset.accion);
+});
+deslizador.addEventListener('input', alMoverDeslizador);
 
 // Atajos: → paso por carácter, ↓ paso por token. Funcionan fuera de los campos
 // de texto y también dentro del editor mientras está bloqueado por el análisis.
@@ -386,4 +465,5 @@ $('aviso-servidor')?.remove();
 vistas.diagrama.mostrar(AUTOMATAS[0]);
 vistas.delta.mostrar(AUTOMATAS[0]);
 marcarAFD(AUTOMATAS[0].id);
+actualizarControlesManuales();
 cargarEjemplo($('ejemplo').value);
