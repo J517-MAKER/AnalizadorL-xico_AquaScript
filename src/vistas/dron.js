@@ -168,9 +168,14 @@ export class VistaDron {
     });
   }
 
-  /** Crea una capa parallax con su dibujo repetido dos veces a lo ancho. */
+  /**
+   * Crea una capa parallax con su dibujo repetido tres veces a lo ancho (una a
+   * cada lado): las figuras que se salen por un borde reaparecen por el otro,
+   * así el dibujo se repite exacto y el salto de #avanzar no se nota.
+   */
   #capa(clase, dibujar) {
     const g = nodo('g', { class: `dron-capa ${clase}` }, this.svg);
+    dibujar(g, -VISTA.ancho);
     dibujar(g, 0);
     dibujar(g, VISTA.ancho);
     return g;
@@ -317,9 +322,9 @@ export class VistaDron {
   #avanzar(intensidad) {
     if (intensidad <= 0) return;
     for (const nombre of Object.keys(this.capas)) {
-      // Si ya se recorrió un ancho completo, se salta atrás sin animación
-      // (el dibujo está repetido, así que el salto no se nota).
-      if (this.desplazamiento[nombre] >= VISTA.ancho) {
+      // Si este avance pasaría de un ancho completo, antes se salta atrás un
+      // ancho sin animación (el dibujo está repetido, así que no se nota).
+      if (this.desplazamiento[nombre] + AVANCE[nombre] * intensidad > VISTA.ancho) {
         this.desplazamiento[nombre] -= VISTA.ancho;
         this.#moverCapa(nombre, false);
         this.capas[nombre].getBoundingClientRect();

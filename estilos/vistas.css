@@ -324,13 +324,13 @@
 .dron-helice { fill: #3c5266; stroke: var(--tinta); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; }
 .dron-lampara { fill: #fff6cf; stroke: var(--tinta); stroke-width: 1.5; }
 .dron-foco { opacity: 0.25; transition: opacity 600ms ease-out; }
-.dron-burbuja { fill: #e8f7ff; stroke: #ffffff; stroke-width: 0.8; opacity: 0; animation: dron-burbuja var(--dron-accion, 700ms) ease-out forwards; }
+.dron-burbuja { fill: #e8f7ff; stroke: #ffffff; stroke-width: 0.8; opacity: 0; animation: dron-burbuja calc(var(--dron-accion, 700ms) - 200ms) ease-out forwards; }
 .dron-sonar { opacity: 0; }
 .dron-sonar-sector { fill: #7ff0c4; opacity: 0.22; stroke: #7ff0c4; stroke-width: 1.5; }
 .dron-sonar-barrido { stroke: #b6ffe3; stroke-width: 3; stroke-linecap: round; }
 .dron-sonar.dron-escaneando { animation: dron-sonar var(--dron-accion, 700ms) ease-out; }
 .dron-sonar.dron-escaneando .dron-sonar-barrido { animation: dron-barrido var(--dron-accion, 700ms) linear; }
-.dron-helice.dron-girando { animation: dron-helice 120ms linear 6; }
+.dron-helice.dron-girando { animation: dron-helice 120ms linear 5; }
 .dron-cuerpo.dron-flotando { animation: dron-flotar var(--dron-accion, 700ms) ease-in-out; }
 
 @keyframes dron-burbuja {

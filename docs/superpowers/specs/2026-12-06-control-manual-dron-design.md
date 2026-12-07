@@ -40,6 +40,7 @@ Amplía `2026-12-06-simulador-dron-design.md` (que tenía «controles manuales»
 - `src/vistas/dron-calculos.js`: `textoInstruccion` muestra «Manual: …» cuando `linea` es `null`.
 - `src/vistas/editor.js`: `reemplazarRango(desde, hasta, texto)` reemplaza solo el número, como una edición (entra al historial: Ctrl+Z la deshace), sin mover el desplazamiento.
 - Revisión: cambiar la potencia escribiendo, con un programa en curso, también lo detiene; empezar un programa limpia los restos del control manual.
+- Pruebas de todo el proyecto (2026-12-06): editar un código sin `ENTERO potencia` ya no detiene la demo (solo la detiene un cambio de la potencia); aviso en rojo en la pestaña Dron si el código tiene errores léxicos; el foco sigue a «+ Dron» / «–»; la nota de batería agotada sale en rojo; las animaciones de acción caben en 700 ms; las capas del fondo tienen tres copias y no saltan; la demo usa la misma regla de `potencia-codigo.js` (`sinValorDePotencia`).
 - `index.html`, `src/app.js`, `estilos/*.css`, README, contrato.
 
 ## Pendiente para Juan

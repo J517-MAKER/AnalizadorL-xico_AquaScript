@@ -165,9 +165,11 @@ function alCambiarCodigo() {
   vistas.errores.reiniciar();
   actualizarContadores([], []);
   estado.textContent = 'El código cambió: el siguiente paso empieza el análisis desde el principio.';
-  // QUITAR-DEMO: la demo fijó su potencia al empezar; si el código ahora dice
-  // otra (a mano o con el deslizador), se detiene y la siguiente ejecución la usa.
-  if (programaEnCurso() && leerPotencia(vistas.editor.texto) !== fuenteEjecucion.potencia) detenerEjecucion();
+  // El programa empezó con la potencia que decía el código; si esta edición la
+  // cambia (a mano o con el deslizador), se detiene y la siguiente ejecución usa
+  // la nueva. Las demás ediciones no lo detienen.
+  if (programaEnCurso() && leerPotencia(vistas.editor.texto) !== potenciaDelCodigo) detenerEjecucion();
+  actualizarAvisoErrores();
   actualizarMarcaEditor(); // QUITAR-DEMO: si el código ya no es el de la demo, se deja de marcar la línea
   sincronizarDeslizador();
 }
@@ -363,6 +365,7 @@ function pasoManualEjecucion() {
 
 const deslizador = $('dron-potencia');
 let variablesEscena = {}; // lo que muestra la escena: de ahí parte el control manual
+let potenciaDelCodigo = null; // la «ENTERO potencia = N;» del código antes de la última edición
 let pasoManual = 0;
 
 /** Hay un programa empezado y sin terminar (corriendo o en pausa). */
@@ -376,9 +379,11 @@ function actualizarControlesManuales() {
   const bateria = variablesEscena?.bateria?.valor;
   const sinBateria = typeof bateria === 'number' && bateria <= 0;
   for (const b of $('dron-manual-botones').querySelectorAll('button')) b.disabled = ocupado || sinBateria;
-  $('dron-manual-nota').textContent = ocupado
+  const nota = $('dron-manual-nota');
+  nota.textContent = ocupado
     ? 'Hay un programa en curso: usa «⏹ Detener» para manejar el dron a mano.'
     : sinBateria ? 'Batería agotada: usa «⏹ Detener» para recargar.' : '';
+  nota.classList.toggle('dron-manual-nota-error', !ocupado && sinBateria);
 }
 
 function accionManualDron(nombre) {
@@ -390,9 +395,21 @@ function accionManualDron(nombre) {
   actualizarControlesManuales();
 }
 
+/**
+ * Aviso en la pestaña Dron si el código tiene errores léxicos: un programa así
+ * no se podría ejecutar (hoy se ve igual la demostración).
+ */
+function actualizarAvisoErrores() {
+  const n = new Analizador(vistas.editor.texto).ejecutarTodo().at(-1)?.errores.length ?? 0;
+  const aviso = $('dron-aviso-errores');
+  aviso.hidden = n === 0;
+  aviso.querySelector('strong').textContent = n === 1 ? '1 error léxico' : `${n} errores léxicos`;
+}
+
 /** El deslizador refleja la «ENTERO potencia = N;» del código (o se desactiva). */
 function sincronizarDeslizador() {
   const p = leerPotencia(vistas.editor.texto);
+  potenciaDelCodigo = p;
   deslizador.disabled = p === null;
   if (p !== null) deslizador.value = String(Math.min(10, Math.max(0, p)));
   $('dron-potencia-valor').textContent = p === null ? '—' : String(p);
@@ -425,6 +442,7 @@ async function cargarEjemplo(nombre) {
     vistas.editor.modoEdicion(); // un ejemplo recién cargado se ve coloreado
     actualizarMarcaEditor(); // QUITAR-DEMO: ¿el ejemplo cargado es el programa de la demo?
     sincronizarDeslizador();
+    actualizarAvisoErrores();
   } catch {
     estado.textContent = `No se pudo cargar ejemplos/${nombre}. Abre el proyecto con un servidor local.`;
   }
@@ -441,8 +459,10 @@ botones.todo.addEventListener('click', analizarTodo);
 botones.reiniciar.addEventListener('click', reiniciar);
 $('ejemplo').addEventListener('change', (ev) => cargarEjemplo(ev.target.value));
 $('btn-ejecutar').addEventListener('click', ejecutarDesdeInicio);
-$('btn-agregar-dron').addEventListener('click', mostrarPestanaDron);
-$('btn-quitar-dron').addEventListener('click', ocultarPestanaDron);
+// El foco va a lo que aparece: «+ Dron» lleva a la pestaña y «–» devuelve a
+// «+ Dron» (si no, se quedaría en un botón oculto y el teclado perdería su lugar).
+$('btn-agregar-dron').addEventListener('click', () => { mostrarPestanaDron(); $('tab-dron').focus(); });
+$('btn-quitar-dron').addEventListener('click', () => { ocultarPestanaDron(); $('btn-agregar-dron').focus(); });
 botonesDron.ejecutar.addEventListener('click', alternarEjecucion);
 botonesDron.paso.addEventListener('click', pasoManualEjecucion);
 botonesDron.detener.addEventListener('click', detenerEjecucion);

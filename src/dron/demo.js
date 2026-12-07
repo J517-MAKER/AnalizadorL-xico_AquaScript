@@ -14,6 +14,8 @@
 //      import y la que crea la fuente) para usar el intérprete de Juan (misma
 //      interfaz: paso(), terminado, reiniciar(), esDemo = false). Si solo se
 //      borra este archivo, el import roto deja toda la página sin cargar.
+//      Además, en prepararFuente() borrar la línea «QUITAR-DEMO» que le pasa la
+//      potencia a la demo (el intérprete la lee del código).
 //   3. Habilitar «Ejecutar» solo si el análisis léxico (y sintáctico) terminó
 //      sin errores.
 //   4. Marca de la línea en el editor: hoy solo se marca si el código del editor
@@ -24,6 +26,7 @@
 // =============================================================================
 
 import { TIPO_EJECUCION } from '../contrato.js';
+import { sinValorDePotencia } from './potencia-codigo.js';
 
 /** Programa cuyas líneas recorre la demostración. */
 export const ARCHIVO_DEMO = 'ejemplos/programa_4_1.aqua';
@@ -36,8 +39,7 @@ export const ARCHIVO_DEMO = 'ejemplos/programa_4_1.aqua';
 export function mismoProgramaQueLaDemo(textoEditor, textoDemo) {
   if (typeof textoEditor !== 'string' || typeof textoDemo !== 'string') return false;
   // El valor de «ENTERO potencia = N;» no cuenta: lo cambia el deslizador.
-  const normalizar = (t) => t.replace(/\r\n/g, '\n').replace(/\n+$/, '')
-    .replace(/^([ \t]*ENTERO[ \t]+potencia[ \t]*=[ \t]*)-?\d+/m, '$1#');
+  const normalizar = (t) => sinValorDePotencia(t.replace(/\r\n/g, '\n').replace(/\n+$/, ''));
   return normalizar(textoDemo) !== '' && normalizar(textoEditor) === normalizar(textoDemo);
 }
 

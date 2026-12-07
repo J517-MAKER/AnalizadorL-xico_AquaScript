@@ -6,7 +6,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leerPotencia, cambiarPotencia, rangoPotencia } from '../src/dron/potencia-codigo.js';
+import { leerPotencia, cambiarPotencia, rangoPotencia, sinValorDePotencia } from '../src/dron/potencia-codigo.js';
 import { accionManual, GASTO_BATERIA } from '../src/dron/manual.js';
 import { DemoEjecucion, mismoProgramaQueLaDemo } from '../src/dron/demo.js';
 import { textoInstruccion } from '../src/vistas/dron-calculos.js';
@@ -40,6 +40,12 @@ test('rangoPotencia: posición exacta del número (para reemplazarlo con deshace
   const doble = 'ENTERO potencia = 12;';
   assert.equal(doble.slice(rangoPotencia(doble).desde, rangoPotencia(doble).hasta), '12');
   assert.equal(rangoPotencia('INICIO\nFIN'), null);
+});
+
+test('sinValorDePotencia: la misma regla que el deslizador (para comparar con la demo)', () => {
+  assert.equal(sinValorDePotencia(PROGRAMA), PROGRAMA.replace('ENTERO potencia = 6;', 'ENTERO potencia = #;'));
+  assert.equal(sinValorDePotencia('// ENTERO potencia = 4;'), '// ENTERO potencia = 4;');
+  assert.equal(sinValorDePotencia('REAL potencia = 4.5;'), 'REAL potencia = 4.5;');
 });
 
 // --- La demo usa la potencia del editor ---------------------------------------

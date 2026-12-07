@@ -127,6 +127,8 @@ input { font: inherit; color: inherit; }
 .dron-potencia-ayuda { font-size: 0.85rem; color: var(--tinta-suave); }
 .dron-manual-nota { margin: 0; font-size: 0.88rem; color: var(--tinta); }
 .dron-manual-nota:empty, .dron-manual-nota[hidden] { display: none; }
+.dron-manual-nota.dron-manual-nota-error { color: var(--error); font-weight: 600; }
+.dron-aviso.dron-aviso-errores { border: 1px solid var(--error); border-left-width: 5px; background: var(--error-suave); }
 .contador { display: inline-block; min-width: 1.6em; padding: 0 0.35em; margin-left: 0.25rem; border-radius: 999px; background: var(--papel); color: var(--tinta); font-size: 0.8rem; text-align: center; }
 .contador-error.hay { background: var(--error); color: #fff; }
 

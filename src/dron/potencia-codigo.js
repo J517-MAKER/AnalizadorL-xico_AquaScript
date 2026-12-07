@@ -27,6 +27,14 @@ export function rangoPotencia(texto) {
   return { desde, hasta: desde + m[2].length };
 }
 
+/**
+ * El código con el número de la potencia cambiado por «#». La demo lo usa para
+ * reconocer el programa 4.1 con cualquier potencia (misma regla que el deslizador).
+ */
+export function sinValorDePotencia(texto) {
+  return texto.replace(DECLARACION, (_, antes, _n, despues) => `${antes}#${despues}`);
+}
+
 /** El mismo código con la potencia cambiada a `valor`, o null si no se declara. */
 export function cambiarPotencia(texto, valor) {
   if (leerPotencia(texto) === null) return null;
