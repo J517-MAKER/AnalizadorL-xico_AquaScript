@@ -61,3 +61,30 @@ export const TIPO_EVENTO = Object.freeze({
  * @property {Token[]} tokens              Lista acumulada de tokens
  * @property {ErrorLexico[]} errores       Lista acumulada de errores
  */
+
+// -----------------------------------------------------------------------------
+// Eventos de ejecución (parser + intérprete). Propuesta de Carlos, pendiente de
+// acuerdo con Juan: ver docs/contrato-json.md, sección 4. Por ahora los produce
+// la demostración provisional src/dron/demo.js; los consume src/vistas/dron.js.
+// -----------------------------------------------------------------------------
+
+/** Tipos de evento que emitirá el intérprete en cada paso. */
+export const TIPO_EJECUCION = Object.freeze({
+  INSTRUCCION: 'instruccion',  // se ejecutó una instrucción o se evaluó una condición
+  SALIDA: 'salida',            // MOSTRAR(...) imprimió un texto
+  ERROR: 'error_ejecucion',    // error que detiene la ejecución
+  FIN: 'fin_ejecucion',        // el programa terminó
+});
+
+/**
+ * @typedef {Object} EventoEjecucion
+ * @property {number} paso                     Número de paso (base 1)
+ * @property {string} tipo                     Un valor de TIPO_EJECUCION
+ * @property {number} linea                    Línea que se ejecuta (base 1)
+ * @property {string} instruccion              Texto corto, p. ej. 'ESCANEAR(90)'
+ * @property {{nombre: string, argumentos: any[]}|null} accion    Acción del dron, con argumentos ya evaluados
+ * @property {{texto: string, valor: boolean}|null} condicion     Condición evaluada de SI / MIENTRAS
+ * @property {Object<string, {tipo: string, valor: any}>} variables  Variables declaradas hasta este paso
+ * @property {string|null} salida              Texto de MOSTRAR (solo en 'salida')
+ * @property {{linea: number, descripcion: string}|null} error     Solo en 'error_ejecucion'
+ */

@@ -15,6 +15,8 @@ import { VistaTraza, describirEvento } from './vistas/traza.js';
 import { VistaTokens, VistaErrores } from './vistas/resultados.js';
 import { VistaCinta } from './vistas/cinta.js';
 import { VistaEditor } from './vistas/editor.js';
+import { VistaDron } from './vistas/dron.js';
+import { DemoEjecucion, ARCHIVO_DEMO, mismoProgramaQueLaDemo } from './dron/demo.js'; // QUITAR-DEMO: importar aquí el intérprete de Juan
 
 const $ = (id) => document.getElementById(id);
 
@@ -161,6 +163,7 @@ function alCambiarCodigo() {
   vistas.errores.reiniciar();
   actualizarContadores([], []);
   estado.textContent = 'El código cambió: el siguiente paso empieza el análisis desde el principio.';
+  actualizarMarcaEditor(); // QUITAR-DEMO: si el código ya no es el de la demo, se deja de marcar la línea
 }
 
 function actualizarContadores(tokens, errores) {
@@ -192,15 +195,147 @@ function marcarAFD(id) {
   for (const b of selector.children) b.setAttribute('aria-pressed', String(b.dataset.afd === id));
 }
 
-const pestanas = [...document.querySelectorAll('[role="tab"]')];
-for (const tab of pestanas) {
-  tab.addEventListener('click', () => {
-    for (const t of pestanas) {
-      const activa = t === tab;
-      t.setAttribute('aria-selected', String(activa));
-      $(t.getAttribute('aria-controls')).hidden = !activa;
-    }
-  });
+// Las pestañas se consultan al hacer clic (no al cargar), porque «Dron» se
+// agrega y se quita después.
+function seleccionarPestana(tab) {
+  for (const t of document.querySelectorAll('[role="tab"]')) {
+    const activa = t === tab;
+    t.setAttribute('aria-selected', String(activa));
+    $(t.getAttribute('aria-controls')).hidden = !activa;
+  }
+}
+
+document.querySelector('[role="tablist"]').addEventListener('click', (ev) => {
+  const tab = ev.target.closest('[role="tab"]');
+  if (tab) seleccionarPestana(tab);
+});
+
+// ---------------------------------------------------------------------------
+// Simulador del dron: pestaña oculta por defecto y ejecución por pasos
+// ---------------------------------------------------------------------------
+
+const INTERVALO_EJECUCION_MS = 900;
+
+// Cuando exista el intérprete de Juan, crear aquí la fuente con él (misma
+// interfaz: paso(), terminado, reiniciar(), esDemo = false) y cambiar el import.
+const fuenteEjecucion = new DemoEjecucion(); // QUITAR-DEMO: usar aquí el intérprete de Juan
+const vistaDron = new VistaDron($('dron'));
+$('dron-aviso').hidden = !fuenteEjecucion.esDemo;
+let temporizadorDron = null;
+// Marca propia de fin: tras 'fin_ejecucion' o 'error_ejecucion' el siguiente
+// «Ejecutar» o «Paso» empieza de nuevo, aunque la fuente no marque terminado.
+let ejecucionTerminada = false;
+
+// ---- Línea en ejecución marcada en el editor --------------------------------
+// QUITAR-DEMO — PROVISIONAL: la demo solo recorre el programa de la Actividad
+// 4.1, así que la línea se marca en el editor SOLO si su código es ese mismo; si
+// se modifica, se deja de marcar y se muestra un aviso. Cuando el intérprete de
+// Juan funcione con cualquier código, marcar SIEMPRE evento.linea: borrar
+// textoDemo, codigoEsElDeLaDemo() y el aviso #dron-aviso-editor.
+let textoDemo = null; // QUITAR-DEMO
+let ultimoEventoEjecucion = null;
+
+fetch(ARCHIVO_DEMO) // QUITAR-DEMO
+  .then((r) => (r.ok ? r.text() : null))
+  .then((texto) => { textoDemo = texto; actualizarMarcaEditor(); })
+  .catch(() => {});
+
+function codigoEsElDeLaDemo() { // QUITAR-DEMO
+  return !fuenteEjecucion.esDemo || mismoProgramaQueLaDemo(vistas.editor.texto, textoDemo);
+}
+
+/** Pone o quita la banda de la línea en ejecución según el último evento. */
+function actualizarMarcaEditor() {
+  const coincide = codigoEsElDeLaDemo();
+  $('dron-aviso-editor').hidden = coincide || textoDemo === null;
+  const e = ultimoEventoEjecucion;
+  if (!coincide || !e || e.tipo === 'fin_ejecucion') {
+    vistas.editor.quitarMarcaEjecucion();
+    return;
+  }
+  vistas.editor.marcarEjecucion(e.linea, { error: e.tipo === 'error_ejecucion' });
+}
+
+const botonesDron = {
+  ejecutar: $('btn-dron-ejecutar'),
+  paso: $('btn-dron-paso'),
+  detener: $('btn-dron-detener'),
+};
+
+function mostrarPestanaDron() {
+  $('pestana-dron').hidden = false;
+  $('btn-agregar-dron').hidden = true;
+  seleccionarPestana($('tab-dron'));
+}
+
+function ocultarPestanaDron() {
+  pausarEjecucion();
+  $('pestana-dron').hidden = true;
+  $('btn-agregar-dron').hidden = false;
+  seleccionarPestana($('tab-automata'));
+}
+
+/** Avanza una instrucción. Devuelve false si ya no hay más. */
+function pasoEjecucion() {
+  const e = fuenteEjecucion.paso();
+  if (!e) { ejecucionTerminada = true; pausarEjecucion(); return false; }
+  vistaDron.actualizar(e);
+  ultimoEventoEjecucion = e;
+  actualizarMarcaEditor();
+  if (e.tipo === 'error_ejecucion' || e.tipo === 'fin_ejecucion') { ejecucionTerminada = true; pausarEjecucion(); return false; }
+  return true;
+}
+
+function marcarBotonEjecutar(corriendo) {
+  botonesDron.ejecutar.textContent = corriendo ? '⏸ Pausar' : '▶ Ejecutar';
+  botonesDron.ejecutar.setAttribute('aria-pressed', String(corriendo));
+}
+
+function reanudarEjecucion() {
+  clearTimeout(temporizadorDron); // nunca dos temporizadores a la vez
+  if (ejecucionTerminada || fuenteEjecucion.terminado) volverAlInicio();
+  marcarBotonEjecutar(true);
+  const tic = () => {
+    temporizadorDron = null;
+    if (pasoEjecucion()) temporizadorDron = setTimeout(tic, INTERVALO_EJECUCION_MS);
+  };
+  tic();
+}
+
+function pausarEjecucion() {
+  clearTimeout(temporizadorDron);
+  temporizadorDron = null;
+  marcarBotonEjecutar(false);
+}
+
+function volverAlInicio() {
+  fuenteEjecucion.reiniciar();
+  vistaDron.reiniciar();
+  ejecucionTerminada = false;
+  ultimoEventoEjecucion = null;
+  actualizarMarcaEditor();
+}
+
+function detenerEjecucion() {
+  pausarEjecucion();
+  volverAlInicio();
+}
+
+function ejecutarDesdeInicio() {
+  mostrarPestanaDron();
+  detenerEjecucion();
+  reanudarEjecucion();
+}
+
+function alternarEjecucion() {
+  if (temporizadorDron) pausarEjecucion();
+  else reanudarEjecucion();
+}
+
+function pasoManualEjecucion() {
+  pausarEjecucion();
+  if (ejecucionTerminada || fuenteEjecucion.terminado) volverAlInicio();
+  pasoEjecucion();
 }
 
 // ---------------------------------------------------------------------------
@@ -215,6 +350,7 @@ async function cargarEjemplo(nombre) {
     codigoCambio = true;
     reiniciar();
     vistas.editor.modoEdicion(); // un ejemplo recién cargado se ve coloreado
+    actualizarMarcaEditor(); // QUITAR-DEMO: ¿el ejemplo cargado es el programa de la demo?
   } catch {
     estado.textContent = `No se pudo cargar ejemplos/${nombre}. Abre el proyecto con un servidor local.`;
   }
@@ -230,6 +366,12 @@ botones.reproducir.addEventListener('click', reproducir);
 botones.todo.addEventListener('click', analizarTodo);
 botones.reiniciar.addEventListener('click', reiniciar);
 $('ejemplo').addEventListener('change', (ev) => cargarEjemplo(ev.target.value));
+$('btn-ejecutar').addEventListener('click', ejecutarDesdeInicio);
+$('btn-agregar-dron').addEventListener('click', mostrarPestanaDron);
+$('btn-quitar-dron').addEventListener('click', ocultarPestanaDron);
+botonesDron.ejecutar.addEventListener('click', alternarEjecucion);
+botonesDron.paso.addEventListener('click', pasoManualEjecucion);
+botonesDron.detener.addEventListener('click', detenerEjecucion);
 
 // Atajos: → paso por carácter, ↓ paso por token. Funcionan fuera de los campos
 // de texto y también dentro del editor mientras está bloqueado por el análisis.

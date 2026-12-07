@@ -48,6 +48,7 @@
         <button type="button" id="btn-reproducir" aria-pressed="false">Reproducir</button>
         <button type="button" id="btn-todo" class="principal">Analizar todo</button>
         <button type="button" id="btn-reiniciar">Reiniciar</button>
+        <button type="button" id="btn-ejecutar" class="principal" title="Abre la pestaña Dron y ejecuta el programa">▶ Ejecutar</button>
         <label class="velocidad">
           Velocidad
           <input type="range" id="velocidad" min="1" max="10" value="5">
@@ -62,6 +63,11 @@
         <button type="button" role="tab" id="tab-traza" aria-controls="vista-traza" aria-selected="false">Traza</button>
         <button type="button" role="tab" id="tab-tokens" aria-controls="vista-tokens" aria-selected="false">Tokens <span class="contador" id="n-tokens">0</span></button>
         <button type="button" role="tab" id="tab-errores" aria-controls="vista-errores" aria-selected="false">Errores <span class="contador contador-error" id="n-errores">0</span></button>
+        <span class="pestana-dron" id="pestana-dron" hidden>
+          <button type="button" role="tab" id="tab-dron" aria-controls="vista-dron" aria-selected="false">Dron</button>
+          <button type="button" id="btn-quitar-dron" class="quitar-pestana" aria-label="Ocultar la pestaña Dron" title="Ocultar">–</button>
+        </span>
+        <button type="button" id="btn-agregar-dron" class="agregar-pestana" title="Mostrar el simulador del dron">+ Dron</button>
       </div>
 
       <div class="vista" role="tabpanel" id="vista-automata" aria-labelledby="tab-automata">
@@ -79,6 +85,18 @@
       <div class="vista desplazable" role="tabpanel" id="vista-traza" aria-labelledby="tab-traza" hidden></div>
       <div class="vista desplazable" role="tabpanel" id="vista-tokens" aria-labelledby="tab-tokens" hidden></div>
       <div class="vista desplazable" role="tabpanel" id="vista-errores" aria-labelledby="tab-errores" hidden></div>
+      <div class="vista" role="tabpanel" id="vista-dron" aria-labelledby="tab-dron" hidden>
+        <!-- QUITAR-DEMO: este aviso se muestra solo mientras la fuente de ejecución sea la demostración (src/dron/demo.js). -->
+        <p class="dron-aviso" id="dron-aviso" hidden><strong>Demostración:</strong> el intérprete aún no existe; se muestra la ejecución de ejemplo del programa de la Actividad 4.1 (no el código del editor).</p>
+        <!-- QUITAR-DEMO: cuando el intérprete funcione con cualquier código, este aviso sobra. -->
+        <p class="dron-aviso dron-aviso-editor" id="dron-aviso-editor" hidden>El código del editor ya no es el programa de la Actividad 4.1: la línea que se ejecuta <strong>no se marca</strong> en el editor. Vuelve a cargar ese ejemplo para verla.</p>
+        <div id="dron"></div>
+        <div class="dron-controles" role="group" aria-label="Controles de la ejecución">
+          <button type="button" id="btn-dron-ejecutar" class="principal" aria-pressed="false">▶ Ejecutar</button>
+          <button type="button" id="btn-dron-paso">Paso</button>
+          <button type="button" id="btn-dron-detener">⏹ Detener</button>
+        </div>
+      </div>
     </section>
   </main>
 

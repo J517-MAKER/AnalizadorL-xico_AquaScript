@@ -69,18 +69,18 @@ input { font: inherit; color: inherit; }
 }
 
 /* ---------- Controles ---------- */
-.controles { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.controles button {
+.controles, .dron-controles { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.controles button, .dron-controles button {
   padding: 0.45rem 0.8rem;
   background: var(--superficie);
   border: 1.5px solid var(--tinta);
   border-radius: 4px;
   cursor: pointer;
 }
-.controles button:hover { background: var(--activo-suave); }
-.controles button.principal { background: var(--tinta); color: #fff; }
-.controles button.principal:hover { background: #1f4568; }
-.controles button[aria-pressed='true'] { background: var(--activo); }
+.controles button:hover, .dron-controles button:hover { background: var(--activo-suave); }
+.controles button.principal, .dron-controles button.principal { background: var(--tinta); color: #fff; }
+.controles button.principal:hover, .dron-controles button.principal:hover { background: #1f4568; }
+.controles button[aria-pressed='true'], .dron-controles button[aria-pressed='true'] { background: var(--activo); color: var(--tinta); }
 .controles button:disabled { opacity: 0.45; cursor: not-allowed; }
 .velocidad { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--tinta-suave); font-size: 0.9rem; margin-left: auto; }
 .estado-linea { margin: 0; font-size: 0.92rem; color: var(--tinta-suave); min-height: 1.4em; }
@@ -98,6 +98,24 @@ input { font: inherit; color: inherit; }
   font-weight: 700;
 }
 .pestanas [role='tab'][aria-selected='true'] { color: var(--tinta); border-bottom-color: var(--activo); }
+/* Pestaña «Dron»: oculta por defecto; «+ Dron» la agrega y «–» la quita. */
+.pestana-dron { display: inline-flex; align-items: center; }
+.pestana-dron[hidden], .agregar-pestana[hidden] { display: none; }
+.quitar-pestana {
+  width: 1.6rem; height: 1.6rem; padding: 0; margin-left: -0.5rem;
+  background: none; border: 1px solid transparent; border-radius: 50%;
+  color: var(--tinta-suave); font-weight: 700; cursor: pointer; line-height: 1;
+}
+.quitar-pestana:hover { border-color: var(--linea); background: var(--papel); color: var(--tinta); }
+.agregar-pestana {
+  margin-left: auto; align-self: center;
+  padding: 0.2rem 0.75rem;
+  background: none; border: 1.5px solid var(--tinta); border-radius: 999px;
+  color: var(--tinta); font-weight: 700; cursor: pointer;
+}
+.agregar-pestana:hover { background: var(--activo-suave); }
+.dron-aviso { margin: 0; padding: 0.45rem 0.7rem; border: 1px dashed var(--tinta-suave); border-radius: 4px; background: var(--papel); color: var(--tinta); font-size: 0.88rem; }
+.dron-aviso[hidden] { display: none; }
 .contador { display: inline-block; min-width: 1.6em; padding: 0 0.35em; margin-left: 0.25rem; border-radius: 999px; background: var(--papel); color: var(--tinta); font-size: 0.8rem; text-align: center; }
 .contador-error.hay { background: var(--error); color: #fff; }
 

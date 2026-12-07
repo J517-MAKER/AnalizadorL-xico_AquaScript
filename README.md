@@ -19,7 +19,7 @@ AquaScript es un lenguaje para controlar un dron submarino. Este proyecto es una
 | Página provisional para probar las vistas (`index.html`) | ✅ |
 | Parser descendente e intérprete | ⏳ |
 | Editor con resaltado y análisis en vivo (Carlos) | ✅ |
-| Simulador del dron (Carlos) | ⏳ |
+| Simulador del dron, escena 2.5D (Carlos) | ✅ con demostración provisional (ver abajo) |
 
 ## Estructura
 
@@ -36,7 +36,10 @@ src/
     afd.js               Los 4 AFD (δ, estados, coordenadas para SVG)
     escaner.js           Escáner paso a paso (generador) + clase Analizador
   vistas/                diagrama.js, tabla-delta.js, cinta.js, traza.js, resultados.js,
-                         editor.js (editor con resaltado) y tramos.js (su lógica, probada en Node)
+                         editor.js (editor con resaltado) y tramos.js (su lógica, probada en Node),
+                         dron.js (simulador del dron) y dron-calculos.js (su lógica, probada en Node)
+  dron/
+    demo.js              PROVISIONAL: ejecución de ejemplo del programa 4.1 (se quita con el intérprete)
 ejemplos/                Programas .aqua de prueba
 pruebas/                 Pruebas automatizadas (node:test)
 herramientas/            demo.js (análisis en consola), generar-tablas.js (tablas δ del doc)
@@ -62,7 +65,13 @@ Los módulos de JavaScript no cargan si `index.html` se abre con doble clic. Usa
 - **VS Code:** instala la extensión *Live Server*, clic derecho en `index.html` → *Open with Live Server*.
 - **Terminal:** `npx serve .` (o `python -m http.server`) en la carpeta del proyecto y abre la dirección que indique.
 
-Controles: *Paso: carácter* (tecla →), *Paso: token* (tecla ↓), *Reproducir* con velocidad ajustable, *Analizar todo* y *Reiniciar*. Si cambias un AFD en `afd.js`, regenera las tablas de la documentación con `node herramientas/generar-tablas.js`.
+Controles: *Paso: carácter* (tecla →), *Paso: token* (tecla ↓), *Reproducir* con velocidad ajustable, *Analizar todo* y *Reiniciar*.
+
+**Simulador del dron:** la pestaña «Dron» está oculta por defecto; aparece con «+ Dron» (y se oculta con «–») o con «▶ Ejecutar», que además corre el programa. Dentro de la pestaña: *Ejecutar/Pausar*, *Paso* (una instrucción) y *Detener*. Mientras se ejecuta, la línea en curso se marca en el editor (por ahora solo si el código es el del programa 4.1; ver abajo). Si cambias un AFD en `afd.js`, regenera las tablas de la documentación con `node herramientas/generar-tablas.js`.
+
+### Pendiente para Juan: demostración del dron
+
+El parser y el intérprete aún no existen, así que «Ejecutar» reproduce una **demostración** del programa de la Actividad 4.1 (`src/dron/demo.js`), con un aviso visible en la pestaña Dron. **Se quita cuando el intérprete esté listo:** borrar `src/dron/demo.js` y `pruebas/demo.test.js`, y cambiar las dos líneas `// QUITAR-DEMO` de `src/app.js` (el `import` y la que crea la fuente) para usar el intérprete; si solo se borra el archivo, la página deja de cargar. Además, **hoy la línea en ejecución solo se marca en el editor si el código es exactamente el del programa 4.1** (si se modifica, deja de marcarse y aparece un aviso); **esto debe cambiarse cuando el intérprete funcione con cualquier código**, para marcar siempre la línea. Los pasos completos están en el [contrato, sección 7](docs/contrato-json.md#7-pendiente-para-juan-quitar-la-demostración-del-dron).
 
 ## Documentación
 

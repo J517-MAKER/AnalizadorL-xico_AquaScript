@@ -93,19 +93,33 @@ Para el resaltado de sintaxis, `tokens.js` exporta `GRUPOS_RESERVADAS` y `grupoD
 
 ## 4. Propuesta: eventos de ejecución (parser + intérprete)
 
-Cuando el código no tiene errores léxicos ni sintácticos, «Ejecutar» corre el programa. El intérprete también avanzará por pasos (una instrucción por paso) y emitirá:
+Cuando el código no tiene errores léxicos ni sintácticos, «Ejecutar» corre el programa. El intérprete también avanzará por pasos (una instrucción por paso) y emitirá un evento por cada declaración, asignación, acción del dron, condición evaluada de `SI`/`MIENTRAS` y `MOSTRAR`, más un `fin_ejecucion` al final. `TIPO_EJECUCION` y el typedef `EventoEjecucion` están en `src/contrato.js`.
 
 | Campo | Descripción |
 |---|---|
+| `paso` | Número de paso (base 1) |
 | `tipo` | `instruccion`, `salida`, `error_ejecucion`, `fin_ejecucion` |
 | `linea` | Línea de la instrucción que se ejecuta (para resaltarla) |
 | `instruccion` | Texto corto, p. ej. `DESCENDER(potencia)` |
-| `variables` | `{ nombre: { tipo: 'ENTERO', valor: 40 } }` |
-| `salida` | Texto de `MOSTRAR(...)` (solo en `salida`) |
-| `dron` | Estado actual del dron (sección 5) |
-| `error` | `{ linea, descripcion }` en errores sintácticos o de tipos |
+| `accion` | Solo si la instrucción es una acción del dron: `{ nombre: 'DESCENDER', argumentos: [6] }` (argumentos ya evaluados); si no, `null` |
+| `condicion` | Solo en `SI`/`MIENTRAS`: `{ texto: 'profundidad < 60', valor: true }`; si no, `null` |
+| `variables` | Todas las variables declaradas hasta ese paso: `{ nombre: { tipo: 'ENTERO', valor: 40 } }` |
+| `salida` | Texto de `MOSTRAR(...)` (solo en `salida`; cada `MOSTRAR` es **un solo** evento `salida`) |
+| `error` | `{ linea, descripcion }` en `error_ejecucion` |
+
+```js
+{ paso: 12, tipo: 'instruccion', linea: 21, instruccion: 'ESCANEAR(90)',
+  accion: { nombre: 'ESCANEAR', argumentos: [90] }, condicion: null,
+  variables: { potencia: { tipo: 'ENTERO', valor: 6 }, profundidad: { tipo: 'ENTERO', valor: 45 },
+               bateria: { tipo: 'REAL', valor: 92.5 }, mision: { tipo: 'CADENA', valor: 'Inspeccion arrecife' } },
+  salida: null, error: null }
+```
+
+**Fuente de ejecución.** El simulador recibe los eventos de un objeto con la misma forma que `Analizador`: `paso()` (devuelve el siguiente evento o `null`), `terminado`, `reiniciar()` y `esDemo` (`false` en el intérprete real). `terminado` pasa a `true` después de `fin_ejecucion` **o** de `error_ejecucion`: un error detiene el programa y `paso()` devuelve `null` desde ahí. (La página igual lleva su propia marca, así que el siguiente «Ejecutar» o «Paso» empieza de nuevo.)
 
 ## 5. Propuesta: interfaz del dron (la define Carlos)
+
+> **Actualizado (propuesta de Carlos, pendiente de acuerdo):** la idea original del objeto `dron` de abajo se reemplazó por el campo `accion` de cada evento de ejecución (sección 4). Ver la «Consecuencia para la interfaz» en 5.1.
 
 El intérprete **no** decide qué hace físicamente cada acción: llama a un objeto `dron` que implementa Carlos. Mientras tanto se usará un dron provisional con efectos simples.
 
@@ -139,14 +153,7 @@ Preguntas abiertas para Carlos:
 
 3. **Límites = solo indicadores.** La barra cambia de color al cruzar 25 % de batería o 60 m de profundidad. Qué hacer en esos casos lo decide el programa con `SI`/`MIENTRAS`. La ejecución solo se detiene por errores del intérprete (variable no declarada, argumento inválido como `ESCANEAR(500)`, etc.), que define el intérprete.
 
-**Consecuencia para la interfaz:** `estado()` ya no es necesario, porque las barras leen `variables` del evento. El objeto `dron` quedaría solo con las acciones:
-
-```js
-const dron = {
-  DESCENDER(potencia) {}, ASCENDER() {}, AVANZAR(potencia) {}, FLOTAR() {}, ESCANEAR(grados) {},
-  MOSTRAR(texto) {},
-};
-```
+**Consecuencia para la interfaz:** ya no hace falta un objeto `dron`. Las barras leen `variables` del evento y las acciones llegan en el campo `accion` del mismo evento (sección 4), así que la interfaz **solo lee eventos**, igual que con el léxico. El intérprete no necesita llamar a nada de la interfaz.
 
 ### 5.2 Pendiente para acordar con el parser
 
@@ -204,8 +211,36 @@ function alRecibir(evento) {
 editor.mostrarSinAnalizar();
 
 // En el panel de errores: new VistaErrores(contenedor, (error) => editor.irA(error));
+
+// Ejecución del dron: banda sobre la línea que se ejecuta (roja si es un error).
+editor.marcarEjecucion(evento.linea, { error: evento.tipo === 'error_ejecucion' });
+editor.quitarMarcaEjecucion();
 ```
 
 El editor crea dentro del contenedor los números de línea, un `<pre>` con los colores y un `<textarea>` transparente encima. El contenedor solo necesita un tamaño (alto) definido. Los colores por categoría son variables `--tk-*` en `estilos/vistas.css`; la lógica que decide qué color lleva cada parte está en `src/vistas/tramos.js` y tiene pruebas en `pruebas/tramos.test.js`.
 
+### Simulador del dron (`VistaDron`)
+
+```js
+import { VistaDron } from './src/vistas/dron.js';
+
+const dron = new VistaDron(document.querySelector('#mi-dron'));  // escena 2.5D, barras y terminal
+let e;
+while ((e = fuente.paso())) dron.actualizar(e);   // en la página va con un temporizador (900 ms por paso)
+dron.reiniciar();                                 // dron en la superficie, barras en «—», terminal vacía
+```
+
+Los cálculos (profundidad → altura, barras, intensidad de cada acción) están en `src/vistas/dron-calculos.js`, con pruebas en `pruebas/dron.test.js`.
+
 `index.html` + `src/app.js` es una página **provisional** que hace exactamente esto; sirve de referencia para la interfaz final.
+
+## 7. Pendiente para Juan: quitar la demostración del dron
+
+Mientras no existe el intérprete, «Ejecutar» reproduce una **demostración provisional** (`src/dron/demo.js`): los eventos de `ejemplos/programa_4_1.aqua`, no los del código del editor. En la pestaña Dron se ve un aviso «Demostración: …». **Todo eso se quita cuando el intérprete esté listo:**
+
+1. Borrar `src/dron/demo.js` y su prueba `pruebas/demo.test.js`.
+2. En `src/app.js`, cambiar las **dos** líneas marcadas `// QUITAR-DEMO` (el `import` y la que crea la fuente) para usar el intérprete (misma interfaz: `paso()`, `terminado`, `reiniciar()`, `esDemo = false`). Si solo se borra `demo.js`, el `import` roto deja toda la página sin cargar; la prueba `pruebas/demo.test.js` vigila que esas líneas estén marcadas.
+3. Habilitar «Ejecutar» solo si el análisis léxico (y sintáctico) terminó sin errores.
+4. **Marca de la línea en el editor.** Hoy la línea que se ejecuta se marca en el editor (`VistaEditor.marcarEjecucion(linea)`) **solo si el código del editor es igual al del programa 4.1**; si se modifica, se deja de marcar y aparece el aviso «El código del editor ya no es el programa de la Actividad 4.1…». **Esto debe cambiarse cuando el intérprete funcione con cualquier código:** marcar siempre `evento.linea` y borrar en `src/app.js` la comparación (`textoDemo`, `codigoEsElDeLaDemo()`, el `fetch` del archivo de la demo) y en `index.html` el aviso `#dron-aviso-editor`. Todas esas líneas están marcadas `QUITAR-DEMO`.
+
+El aviso de demostración desaparece solo, porque depende de `esDemo`; sus comentarios `QUITAR-DEMO` en `index.html` también se pueden borrar.

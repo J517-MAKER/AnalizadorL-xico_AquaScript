@@ -10,6 +10,10 @@
 // Modo análisis: el <textarea> queda en solo lectura y cada evento del
 // contrato (actualizar(evento)) muestra lo no leído en gris, el cursor de
 // lectura y el lexema en construcción.
+//
+// Ejecución del dron: marcarEjecucion(linea) pinta una banda sobre la línea que
+// se ejecuta (y su número); quitarMarcaEjecucion() la borra. Es independiente
+// del coloreado léxico.
 // =============================================================================
 
 import { analizar } from '../lexico/escaner.js';
@@ -45,6 +49,13 @@ export class VistaEditor {
     this.area.setAttribute('autocomplete', 'off');
     this.area.setAttribute('wrap', 'off');
     this.area.setAttribute('aria-label', 'Código AquaScript');
+
+    // Banda de la línea en ejecución (vive dentro del <pre>, así se desplaza con él).
+    this.banda = document.createElement('div');
+    this.banda.className = 'editor-ejecucion';
+    this.banda.setAttribute('aria-hidden', 'true');
+    this.lineaEjecucion = null;
+    this.ultimosErrores = [];
 
     capas.append(this.resaltado, this.area);
     this.contenedor.replaceChildren(this.medianil, capas);
@@ -122,9 +133,49 @@ export class VistaEditor {
     this.sincronizarScroll();
   }
 
+  /**
+   * Marca la línea que se está ejecutando (banda ámbar; roja si es un error)
+   * y desplaza el editor para que se vea.
+   */
+  marcarEjecucion(linea, { error = false } = {}) {
+    this.lineaEjecucion = linea;
+    this.banda.classList.toggle('con-error', error);
+    this.pintarMedianil(this.ultimosErrores);
+    this.pintarBanda();
+    const { arriba, alto } = this.posicionLinea(linea);
+    const a = this.area;
+    if (arriba < a.scrollTop || arriba + alto > a.scrollTop + a.clientHeight) {
+      a.scrollTop = Math.max(0, arriba - a.clientHeight / 2);
+    }
+    this.sincronizarScroll();
+  }
+
+  /** Quita la marca de la línea en ejecución. */
+  quitarMarcaEjecucion() {
+    if (this.lineaEjecucion === null) return;
+    this.lineaEjecucion = null;
+    this.banda.remove();
+    this.pintarMedianil(this.ultimosErrores);
+  }
+
   // ---------------------------------------------------------------------------
   // Interno
   // ---------------------------------------------------------------------------
+
+  posicionLinea(linea) {
+    const estilo = getComputedStyle(this.resaltado);
+    const alto = parseFloat(estilo.lineHeight) || parseFloat(estilo.fontSize) * 1.5 || 20;
+    return { arriba: (parseFloat(estilo.paddingTop) || 0) + (linea - 1) * alto, alto };
+  }
+
+  pintarBanda() {
+    if (this.lineaEjecucion === null) return;
+    const { arriba, alto } = this.posicionLinea(this.lineaEjecucion);
+    this.banda.style.top = `${arriba}px`;
+    this.banda.style.height = `${alto}px`;
+    this.resaltado.append(this.banda);
+    this.banda.style.width = `${this.resaltado.scrollWidth}px`;
+  }
 
   /** Colorea el código completo con el resultado del analizador. */
   colorear() {
@@ -148,6 +199,8 @@ export class VistaEditor {
     // Un <pre> no da altura a una última línea vacía; el <textarea> sí.
     if (this.texto.endsWith('\n') || this.texto === '') fragmento.append(' ');
     this.resaltado.replaceChildren(fragmento);
+    this.ultimosErrores = errores;
+    this.pintarBanda();
     this.pintarMedianil(errores);
     this.sincronizarScroll();
   }
@@ -160,6 +213,7 @@ export class VistaEditor {
       const span = document.createElement('span');
       span.textContent = i;
       if (conError.has(i)) span.className = 'con-error';
+      if (i === this.lineaEjecucion) span.classList.add('en-ejecucion');
       fragmento.append(span, '\n');
     }
     this.medianil.replaceChildren(fragmento);

@@ -281,7 +281,104 @@
   box-shadow: inset 0 0 0 1px var(--activo);
 }
 .editor-resaltado .cursor { background: var(--activo); color: var(--tinta); opacity: 1; }
+/* Línea que ejecuta el dron (encima del texto, translúcida para que se lea). */
+.editor-resaltado .editor-ejecucion {
+  position: absolute;
+  left: 0;
+  min-width: 100%;
+  background: rgba(240, 179, 35, 0.3);
+  box-shadow: inset 4px 0 0 var(--activo);
+  pointer-events: none;
+}
+.editor-resaltado .editor-ejecucion.con-error { background: rgba(192, 52, 63, 0.2); box-shadow: inset 4px 0 0 var(--error); }
+.editor-medianil .en-ejecucion { background: var(--activo); color: var(--tinta); font-weight: 700; padding: 0 0.2rem; border-radius: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .diagrama-afd .estado .borde { transition: none; }
+}
+
+/* ---------- Simulador del dron (src/vistas/dron.js) ---------- */
+.dron-simulador { display: grid; gap: 0.6rem; }
+.dron-escena { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--linea); background: #0a2c46; }
+.dron-cielo { fill: #dff1f7; }
+.dron-rayos polygon { fill: #fff8d8; opacity: 0.12; }
+.dron-capa { transition: transform 650ms ease-out; }
+.dron-capa-lejana path { fill: #2a6684; opacity: 0.55; }
+.dron-capa-media .dron-alga { fill: none; stroke: #2f8a63; stroke-width: 5; stroke-linecap: round; transform-box: fill-box; transform-origin: bottom center; }
+.dron-capa-cercana path { fill: #0b2032; }
+.dron-suelo { fill: #c2a979; opacity: 0.85; }
+.dron-oscuridad { fill: #020d17; opacity: 0; transition: opacity 600ms ease-out; pointer-events: none; }
+.dron-sombra { fill: #000; opacity: 0.1; transition: opacity 600ms ease-out; }
+.dron-regla line { stroke: #ffffff; stroke-width: 1.5; opacity: 0.8; }
+.dron-regla text { fill: #ffffff; font: 700 11px var(--fuente-ui); paint-order: stroke; stroke: #0a2c46; stroke-width: 3px; }
+.dron-limite { stroke: var(--error); stroke-width: 2; stroke-dasharray: 7 5; }
+.dron-limite-texto { fill: #ffd6d9; font: 700 11px var(--fuente-ui); paint-order: stroke; stroke: #3a0c10; stroke-width: 3px; }
+.dron-superficie { fill: none; stroke: #ffffff; stroke-width: 2; opacity: 0.9; }
+
+.dron-dron { transition: transform 600ms ease-in-out; }
+.dron-casco { fill: var(--activo); stroke: var(--tinta); stroke-width: 2.5; }
+.dron-brillo { fill: #fff; opacity: 0.45; }
+.dron-cupula { fill: #bfe7f5; stroke: var(--tinta); stroke-width: 2; }
+.dron-franja { fill: var(--tinta); }
+.dron-propulsor { fill: #3c5266; stroke: var(--tinta); stroke-width: 1.5; }
+.dron-helice { fill: #3c5266; stroke: var(--tinta); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; }
+.dron-lampara { fill: #fff6cf; stroke: var(--tinta); stroke-width: 1.5; }
+.dron-foco { opacity: 0.25; transition: opacity 600ms ease-out; }
+.dron-burbuja { fill: #e8f7ff; stroke: #ffffff; stroke-width: 0.8; opacity: 0; animation: dron-burbuja var(--dron-accion, 700ms) ease-out forwards; }
+.dron-sonar { opacity: 0; }
+.dron-sonar-sector { fill: #7ff0c4; opacity: 0.22; stroke: #7ff0c4; stroke-width: 1.5; }
+.dron-sonar-barrido { stroke: #b6ffe3; stroke-width: 3; stroke-linecap: round; }
+.dron-sonar.dron-escaneando { animation: dron-sonar var(--dron-accion, 700ms) ease-out; }
+.dron-sonar.dron-escaneando .dron-sonar-barrido { animation: dron-barrido var(--dron-accion, 700ms) linear; }
+.dron-helice.dron-girando { animation: dron-helice 120ms linear 6; }
+.dron-cuerpo.dron-flotando { animation: dron-flotar var(--dron-accion, 700ms) ease-in-out; }
+
+@keyframes dron-burbuja {
+  0% { opacity: 0.9; transform: translate(0, 0); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+@keyframes dron-sonar { 0% { opacity: 0; } 20% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes dron-barrido {
+  from { transform: rotate(calc(var(--angulo, 0) * -0.5deg)); }
+  to { transform: rotate(calc(var(--angulo, 0) * 0.5deg)); }
+}
+@keyframes dron-helice { from { transform: scaleY(1); } 50% { transform: scaleY(0.2); } to { transform: scaleY(1); } }
+@keyframes dron-flotar { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-9px); } 75% { transform: translateY(9px); } }
+
+/* Decoración continua: solo si la persona no pidió reducir el movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  .dron-rayos polygon { animation: dron-titilar 4s ease-in-out infinite alternate; }
+  .dron-rayos polygon:nth-child(2n) { animation-delay: -2s; }
+  .dron-capa-media .dron-alga { animation: dron-mecer 3.2s ease-in-out infinite alternate; }
+  .dron-cuerpo { animation: dron-mecerse 3s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dron-simulador { --dron-accion: 250ms; }
+  .dron-dron, .dron-capa, .dron-oscuridad, .dron-sombra, .dron-foco { transition-duration: 200ms; }
+}
+@keyframes dron-titilar { from { opacity: 0.06; } to { opacity: 0.18; } }
+@keyframes dron-mecer { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes dron-mecerse { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(2px); } }
+
+.dron-panel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.dron-dato { display: grid; gap: 0.15rem; padding: 0.4rem 0.55rem; border: 1px solid var(--linea); border-radius: 4px; background: var(--superficie); min-width: 0; }
+.dron-dato-titulo { font-size: 0.78rem; color: var(--tinta-suave); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.dron-dato-valor { font: 700 1rem var(--fuente-codigo); color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dron-barra { display: block; height: 0.45rem; border-radius: 999px; background: var(--papel); overflow: hidden; }
+.dron-barra-relleno { display: block; height: 100%; width: 0; transition: width 600ms ease-out, background-color 300ms; background: var(--tinta-suave); }
+.dron-barra-relleno.dron-estado-bien { background: var(--acepta); }
+.dron-barra-relleno.dron-estado-normal { background: #1f6f93; }
+.dron-barra-relleno.dron-estado-alerta { background: var(--error); }  /* batería ≤ 25 % */
+.dron-barra-relleno.dron-estado-aviso { background: var(--activo); }  /* profundidad ≥ 60 m: aviso, no error */
+.dron-instruccion { margin: 0; padding: 0.4rem 0.6rem; border-left: 4px solid var(--activo); background: var(--activo-suave); font: 0.92rem var(--fuente-codigo); color: var(--tinta); min-height: 1.4em; }
+.dron-instruccion.dron-instruccion-fin { border-left-color: var(--acepta); background: var(--acepta-suave); }
+.dron-instruccion.dron-instruccion-error { border-left-color: var(--error); background: var(--error-suave); color: var(--error); font-weight: 700; }
+.dron-terminal { min-height: 4.5rem; max-height: 9rem; overflow: auto; padding: 0.5rem 0.7rem; border-radius: 4px; background: #0d2233; color: #9fe3b8; font: 0.88rem var(--fuente-codigo); }
+.dron-linea::before { content: '> '; opacity: 0.6; }
+.dron-linea-error { color: #ff9aa2; font-weight: 700; }
+.dron-linea-fin { color: #cfe3ee; }
+.dron-linea-fin::before { content: ''; }
+
+@media (max-width: 700px) {
+  .dron-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
