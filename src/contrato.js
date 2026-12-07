@@ -63,12 +63,12 @@ export const TIPO_EVENTO = Object.freeze({
  */
 
 // -----------------------------------------------------------------------------
-// Eventos de ejecución (parser + intérprete). Propuesta de Carlos, pendiente de
-// acuerdo con Juan: ver docs/contrato-json.md, sección 4. Por ahora los produce
-// la demostración provisional src/dron/demo.js; los consume src/vistas/dron.js.
+// Eventos de ejecución (parser + intérprete). ACORDADO (Juan y Carlos, 07/12):
+// ver docs/contrato-json.md, sección 4. Los produce el intérprete
+// (src/sintactico/interprete.js) y los consumen src/vistas/dron.js y el editor.
 // -----------------------------------------------------------------------------
 
-/** Tipos de evento que emitirá el intérprete en cada paso. */
+/** Tipos de evento que emite el intérprete en cada paso. */
 export const TIPO_EJECUCION = Object.freeze({
   INSTRUCCION: 'instruccion',  // se ejecutó una instrucción o se evaluó una condición
   SALIDA: 'salida',            // MOSTRAR(...) imprimió un texto

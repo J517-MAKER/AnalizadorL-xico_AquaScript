@@ -28,8 +28,8 @@ export function rangoPotencia(texto) {
 }
 
 /**
- * El código con el número de la potencia cambiado por «#». La demo lo usa para
- * reconocer el programa 4.1 con cualquier potencia (misma regla que el deslizador).
+ * El código con el número de la potencia cambiado por «#» (misma regla que el
+ * deslizador). Sirve para comparar dos programas sin importar su potencia.
  */
 export function sinValorDePotencia(texto) {
   return texto.replace(DECLARACION, (_, antes, _n, despues) => `${antes}#${despues}`);

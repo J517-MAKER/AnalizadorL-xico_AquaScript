@@ -91,7 +91,7 @@ Para analizar sin animación: `analizar(texto)` devuelve `{ tokens, errores, tok
 
 Para el resaltado de sintaxis, `tokens.js` exporta `GRUPOS_RESERVADAS` y `grupoDeReservada(lexema)` (`estructura`, `tipos`, `control`, `acciones`).
 
-## 4. Propuesta: eventos de ejecución (parser + intérprete)
+## 4. Eventos de ejecución (parser + intérprete) — acordado el 07/12
 
 Cuando el código no tiene errores léxicos ni sintácticos, «Ejecutar» corre el programa. El intérprete también avanzará por pasos (una instrucción por paso) y emitirá un evento por cada declaración, asignación, acción del dron, condición evaluada de `SI`/`MIENTRAS` y `MOSTRAR`, más un `fin_ejecucion` al final. `TIPO_EJECUCION` y el typedef `EventoEjecucion` están en `src/contrato.js`.
 
@@ -105,7 +105,7 @@ Cuando el código no tiene errores léxicos ni sintácticos, «Ejecutar» corre 
 | `condicion` | Solo en `SI`/`MIENTRAS`: `{ texto: 'profundidad < 60', valor: true }`; si no, `null` |
 | `variables` | Todas las variables declaradas hasta ese paso: `{ nombre: { tipo: 'ENTERO', valor: 40 } }` |
 | `salida` | Texto de `MOSTRAR(...)` (solo en `salida`; cada `MOSTRAR` es **un solo** evento `salida`) |
-| `error` | `{ linea, descripcion }` en `error_ejecucion` |
+| `error` | `{ linea, descripcion, codigo, sugerencia }` en `error_ejecucion` (`codigo`: X01–X04, o el del primer error si el programa no compila) |
 
 ```js
 { paso: 12, tipo: 'instruccion', linea: 21, instruccion: 'ESCANEAR(90)',
@@ -115,11 +115,11 @@ Cuando el código no tiene errores léxicos ni sintácticos, «Ejecutar» corre 
   salida: null, error: null }
 ```
 
-**Fuente de ejecución.** El simulador recibe los eventos de un objeto con la misma forma que `Analizador`: `paso()` (devuelve el siguiente evento o `null`), `terminado`, `reiniciar()` y `esDemo` (`false` en el intérprete real). `terminado` pasa a `true` después de `fin_ejecucion` **o** de `error_ejecucion`: un error detiene el programa y `paso()` devuelve `null` desde ahí. (La página igual lleva su propia marca, así que el siguiente «Ejecutar» o «Paso» empieza de nuevo.)
+**Fuente de ejecución.** El simulador recibe los eventos del intérprete (`new Interprete()` de `src/sintactico/interprete.js`), con la misma forma que `Analizador`: `cargar(codigo)` (compila el código del editor), `paso()` (devuelve el siguiente evento o `null`), `terminado`, `reiniciar()` y `esDemo` (`false` en el intérprete real). `terminado` pasa a `true` después de `fin_ejecucion` **o** de `error_ejecucion`: un error detiene el programa y `paso()` devuelve `null` desde ahí. (La página igual lleva su propia marca, así que el siguiente «Ejecutar» o «Paso» empieza de nuevo.)
 
-## 5. Propuesta: interfaz del dron (la define Carlos)
+## 5. Interfaz del dron — acordada el 07/12
 
-> **Actualizado (propuesta de Carlos, pendiente de acuerdo):** la idea original del objeto `dron` de abajo se reemplazó por el campo `accion` de cada evento de ejecución (sección 4). Ver la «Consecuencia para la interfaz» en 5.1.
+> **Acordado:** la idea original del objeto `dron` de abajo se reemplazó por el campo `accion` de cada evento de ejecución (sección 4). Ver la «Consecuencia para la interfaz» en 5.1.
 
 El intérprete **no** decide qué hace físicamente cada acción: llama a un objeto `dron` que implementa Carlos. Mientras tanto se usará un dron provisional con efectos simples.
 
@@ -136,7 +136,7 @@ Preguntas abiertas para Carlos:
 2. ¿Qué efecto exacto tiene cada acción (cuánto baja `DESCENDER(n)`, cuánta batería gasta `AVANZAR`)?
 3. ¿Qué pasa al llegar a los límites (batería ≤ 25 %, profundidad 60 m): alerta, detener la ejecución o solo indicador?
 
-### 5.1 Respuestas propuestas por Carlos (pendientes de acuerdo)
+### 5.1 Respuestas de Carlos (acordadas el 07/12)
 
 **Principio:** el programa lleva la cuenta de su estado, como en la Actividad 4.1 (`profundidad = profundidad + 5;`, `bateria = bateria - 12.5;`). Las acciones del dron son **órdenes con efecto visual** y no modifican variables. Así el intérprete no cambia y no hay identificadores con significado especial.
 
@@ -155,13 +155,14 @@ Preguntas abiertas para Carlos:
 
 **Consecuencia para la interfaz:** ya no hace falta un objeto `dron`. Las barras leen `variables` del evento y las acciones llegan en el campo `accion` del mismo evento (sección 4), así que la interfaz **solo lee eventos**, igual que con el léxico. El intérprete no necesita llamar a nada de la interfaz.
 
-### 5.2 Pendiente para acordar con el parser
+### 5.2 Reglas de la gramática (resueltas el 07/12)
 
-Todavía no hay gramática escrita; varias reglas solo se deducen del ejemplo de la 4.1. Conviene fijarlas antes de programar el parser y el dron:
-- Argumentos de cada acción (cuáles llevan uno y cuáles ninguno; tipo esperado).
-- Si `+` concatena cadenas (`"Mision: " + mision`) y qué tipos admite `MOSTRAR`.
-- Números negativos: `-5` son dos tokens (T06 + T03), así que el parser necesita el menos unario.
-- Reglas de tipos en asignaciones (`ENTERO` ← `REAL`: ¿error o truncar?).
+Detalle completo en [docs/gramatica.md](gramatica.md):
+- `DESCENDER(n)`, `AVANZAR(n)` y `ESCANEAR(n)` reciben un número; `ASCENDER()` y `FLOTAR()`, ninguno. Rangos: potencia 0–10, sonar 0–360 grados (fuera de rango: error X02).
+- `+` concatena si algún operando es `CADENA`; `MOSTRAR` acepta cualquier tipo. Un `REAL` sin decimales se muestra con `.0`.
+- El parser tiene menos unario (`-5`, `-x`).
+- `ENTERO ← REAL` es error de tipos (M03); `REAL ← ENTERO` sí se permite; `/` siempre da `REAL`.
+- Las condiciones de `SI`/`MIENTRAS` llevan paréntesis obligatorios; se puede declarar sin valor inicial (valor por defecto).
 
 ## 6. Montar las vistas del motor en la interfaz final
 
@@ -238,15 +239,12 @@ Los cálculos (profundidad → altura, barras, intensidad de cada acción) está
 
 `index.html` + `src/app.js` es una página **provisional** que hace exactamente esto; sirve de referencia para la interfaz final.
 
-## 7. Pendiente para Juan: quitar la demostración del dron
+## 7. Demostración del dron: retirada (07/12)
 
-Mientras no existe el intérprete, «Ejecutar» reproduce una **demostración provisional** (`src/dron/demo.js`): los eventos de `ejemplos/programa_4_1.aqua`, no los del código del editor. En la pestaña Dron se ve un aviso «Demostración: …». **Todo eso se quita cuando el intérprete esté listo:**
+La demostración provisional (`src/dron/demo.js`) se quitó al conectar el intérprete, siguiendo los pasos que dejó Carlos:
 
-1. Borrar `src/dron/demo.js` y su prueba `pruebas/demo.test.js`.
-2. En `src/app.js`, cambiar las **dos** líneas marcadas `// QUITAR-DEMO` (el `import` y la que crea la fuente) para usar el intérprete (misma interfaz: `paso()`, `terminado`, `reiniciar()`, `esDemo = false`). Si solo se borra `demo.js`, el `import` roto deja toda la página sin cargar; la prueba `pruebas/demo.test.js` vigila que esas líneas estén marcadas.
-3. Habilitar «Ejecutar» solo si el análisis léxico (y sintáctico) terminó sin errores.
-4. **Marca de la línea en el editor.** Hoy la línea que se ejecuta se marca en el editor (`VistaEditor.marcarEjecucion(linea)`) **solo si el código del editor es igual al del programa 4.1**; si se modifica, se deja de marcar y aparece el aviso «El código del editor ya no es el programa de la Actividad 4.1…». **Esto debe cambiarse cuando el intérprete funcione con cualquier código:** marcar siempre `evento.linea` y borrar en `src/app.js` la comparación (`textoDemo`, `codigoEsElDeLaDemo()`, el `fetch` del archivo de la demo) y en `index.html` el aviso `#dron-aviso-editor`. Todas esas líneas están marcadas `QUITAR-DEMO`.
-
-5. En `prepararFuente()` de `src/app.js`, borrar la línea `QUITAR-DEMO` que le pasa la potencia a la demo: el intérprete la lee del código, que el deslizador ya reescribe.
-
-El aviso de demostración desaparece solo, porque depende de `esDemo`; sus comentarios `QUITAR-DEMO` en `index.html` también se pueden borrar.
+1. Se borraron `src/dron/demo.js` y `pruebas/demo.test.js`; las pruebas de la potencia ahora usan el intérprete (`pruebas/control-manual.test.js`).
+2. `src/app.js` usa `new Interprete()`; `prepararFuente()` compila el código actual del editor con `cargar()`.
+3. Con errores léxicos, sintácticos o semánticos, «Ejecutar» y «Paso» producen un único `error_ejecucion` que explica el primer error, y la pestaña Dron muestra el aviso de errores.
+4. La línea en ejecución se marca siempre (`evento.linea`) con cualquier código; se quitaron la comparación con el programa 4.1 y los avisos de demostración.
+5. La potencia sale del código (la que reescribe el deslizador). Cualquier edición del código detiene el programa en curso, porque sus líneas ya no corresponderían a lo que se ve.

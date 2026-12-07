@@ -8,7 +8,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { leerPotencia, cambiarPotencia, rangoPotencia, sinValorDePotencia } from '../src/dron/potencia-codigo.js';
 import { accionManual, GASTO_BATERIA } from '../src/dron/manual.js';
-import { DemoEjecucion, mismoProgramaQueLaDemo } from '../src/dron/demo.js';
+import { Interprete } from '../src/sintactico/interprete.js';
+import { readFileSync } from 'node:fs';
 import { textoInstruccion } from '../src/vistas/dron-calculos.js';
 
 const PROGRAMA = 'INICIO\n// ENTERO potencia = 1;\nENTERO potencia = 6;\nENTERO profundidad = 40;\nFIN\n';
@@ -42,30 +43,22 @@ test('rangoPotencia: posición exacta del número (para reemplazarlo con deshace
   assert.equal(rangoPotencia('INICIO\nFIN'), null);
 });
 
-test('sinValorDePotencia: la misma regla que el deslizador (para comparar con la demo)', () => {
+test('sinValorDePotencia: la misma regla que el deslizador', () => {
   assert.equal(sinValorDePotencia(PROGRAMA), PROGRAMA.replace('ENTERO potencia = 6;', 'ENTERO potencia = #;'));
   assert.equal(sinValorDePotencia('// ENTERO potencia = 4;'), '// ENTERO potencia = 4;');
   assert.equal(sinValorDePotencia('REAL potencia = 4.5;'), 'REAL potencia = 4.5;');
 });
 
-// --- La demo usa la potencia del editor ---------------------------------------
+// --- El intérprete usa la potencia que el deslizador escribe en el código ------
 
-const todos = (d) => { const r = []; let e; while ((e = d.paso())) r.push(e); return r; };
-
-test('la demo usa la potencia configurada', () => {
-  const ev = todos(new DemoEjecucion({ potencia: 8 }));
+test('el intérprete ejecuta con la potencia reescrita por el deslizador', () => {
+  const programa41 = readFileSync(new URL('../ejemplos/programa_4_1.aqua', import.meta.url), 'utf8');
+  const ev = new Interprete(cambiarPotencia(programa41, 8)).ejecutarTodo();
   assert.equal(ev.length, 45);
   assert.equal(ev[0].instruccion, 'ENTERO potencia = 8');
   assert.deepEqual(ev[0].variables.potencia, { tipo: 'ENTERO', valor: 8 });
   const acciones = ev.filter((e) => e.accion && e.accion.nombre !== 'ESCANEAR');
   assert.ok(acciones.every((e) => e.accion.argumentos[0] === 8));
-  assert.equal(todos(new DemoEjecucion())[0].instruccion, 'ENTERO potencia = 6');
-});
-
-test('con otra potencia el código sigue siendo el programa de la demo', () => {
-  const demo = 'INICIO\nENTERO potencia = 6;\nENTERO profundidad = 40;\nFIN\n';
-  assert.equal(mismoProgramaQueLaDemo(demo.replace('= 6;', '= 9;'), demo), true);
-  assert.equal(mismoProgramaQueLaDemo(demo.replace('= 40;', '= 41;'), demo), false);
 });
 
 // --- Botones manuales ------------------------------------------------------------

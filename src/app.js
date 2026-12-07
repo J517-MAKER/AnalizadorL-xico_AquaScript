@@ -18,7 +18,7 @@ import { VistaEditor } from './vistas/editor.js';
 import { VistaDron } from './vistas/dron.js';
 import { accionManual } from './dron/manual.js';
 import { leerPotencia, rangoPotencia } from './dron/potencia-codigo.js';
-import { DemoEjecucion, ARCHIVO_DEMO, mismoProgramaQueLaDemo } from './dron/demo.js'; // QUITAR-DEMO: importar aquí el intérprete de Juan
+import { Interprete, compilar } from './sintactico/interprete.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -81,15 +81,30 @@ function aplicar(eventos) {
   vistas.delta.actualizar(e);
   vistas.cinta.actualizar(e);
   vistas.tokens.actualizar(e.tokens);
-  vistas.errores.actualizar(e.errores);
-  actualizarContadores(e.tokens, e.errores);
+  // Al terminar el léxico se agregan los errores sintácticos y semánticos
+  // (solo existen si no hubo errores léxicos: ver compilar()).
+  const extra = e.tipo === 'fin' ? erroresDeSintaxis() : [];
+  const errores = extra.length ? [...e.errores, ...extra] : e.errores;
+  vistas.errores.actualizar(errores);
+  actualizarContadores(e.tokens, errores);
   if (e.afd) marcarAFD(e.afd);
   estado.textContent = `Paso ${e.paso}, línea ${e.posicion.linea}, columna ${e.posicion.columna}: ${describirEvento(e)}`;
+  if (extra.length) {
+    estado.textContent += `. El análisis sintáctico encontró ${extra.length === 1 ? '1 error' : `${extra.length} errores`} (pestaña «Errores»).`;
+  } else if (e.tipo === 'fin' && e.errores.length === 0) {
+    estado.textContent += '. Sintaxis y tipos correctos: el programa se puede ejecutar.';
+  }
   if (analizador.terminado) {
     habilitarPasos(false);
     detenerReproduccion();
     vistas.editor.modoEdicion();
   }
+}
+
+/** Errores sintácticos y semánticos del código del editor (vacío si hay errores léxicos). */
+function erroresDeSintaxis() {
+  const r = compilar(vistas.editor.texto);
+  return [...r.sintacticos, ...r.semanticos];
 }
 
 function pasoCaracter() {
@@ -165,12 +180,11 @@ function alCambiarCodigo() {
   vistas.errores.reiniciar();
   actualizarContadores([], []);
   estado.textContent = 'El código cambió: el siguiente paso empieza el análisis desde el principio.';
-  // El programa empezó con la potencia que decía el código; si esta edición la
-  // cambia (a mano o con el deslizador), se detiene y la siguiente ejecución usa
-  // la nueva. Las demás ediciones no lo detienen.
-  if (programaEnCurso() && leerPotencia(vistas.editor.texto) !== potenciaDelCodigo) detenerEjecucion();
+  // El intérprete ejecuta el código que había al empezar: cualquier edición
+  // (a mano o con el deslizador) detiene el programa en curso, porque sus
+  // líneas ya no corresponderían a lo que se ve. La siguiente ejecución usa el código nuevo.
+  if (programaEnCurso()) detenerEjecucion();
   actualizarAvisoErrores();
-  actualizarMarcaEditor(); // QUITAR-DEMO: si el código ya no es el de la demo, se deja de marcar la línea
   sincronizarDeslizador();
 }
 
@@ -224,40 +238,22 @@ document.querySelector('[role="tablist"]').addEventListener('click', (ev) => {
 
 const INTERVALO_EJECUCION_MS = 900;
 
-// Cuando exista el intérprete de Juan, crear aquí la fuente con él (misma
-// interfaz: paso(), terminado, reiniciar(), esDemo = false) y cambiar el import.
-const fuenteEjecucion = new DemoEjecucion(); // QUITAR-DEMO: usar aquí el intérprete de Juan
+// Fuente de ejecución: el intérprete (src/sintactico/interprete.js), con la
+// interfaz acordada en el contrato: paso(), terminado, reiniciar(), esDemo.
+const fuenteEjecucion = new Interprete();
 const vistaDron = new VistaDron($('dron'));
-$('dron-aviso').hidden = !fuenteEjecucion.esDemo;
 let temporizadorDron = null;
 // Marca propia de fin: tras 'fin_ejecucion' o 'error_ejecucion' el siguiente
 // «Ejecutar» o «Paso» empieza de nuevo, aunque la fuente no marque terminado.
 let ejecucionTerminada = false;
 
 // ---- Línea en ejecución marcada en el editor --------------------------------
-// QUITAR-DEMO — PROVISIONAL: la demo solo recorre el programa de la Actividad
-// 4.1, así que la línea se marca en el editor SOLO si su código es ese mismo; si
-// se modifica, se deja de marcar y se muestra un aviso. Cuando el intérprete de
-// Juan funcione con cualquier código, marcar SIEMPRE evento.linea: borrar
-// textoDemo, codigoEsElDeLaDemo() y el aviso #dron-aviso-editor.
-let textoDemo = null; // QUITAR-DEMO
 let ultimoEventoEjecucion = null;
-
-fetch(ARCHIVO_DEMO) // QUITAR-DEMO
-  .then((r) => (r.ok ? r.text() : null))
-  .then((texto) => { textoDemo = texto; actualizarMarcaEditor(); })
-  .catch(() => {});
-
-function codigoEsElDeLaDemo() { // QUITAR-DEMO
-  return !fuenteEjecucion.esDemo || mismoProgramaQueLaDemo(vistas.editor.texto, textoDemo);
-}
 
 /** Pone o quita la banda de la línea en ejecución según el último evento. */
 function actualizarMarcaEditor() {
-  const coincide = codigoEsElDeLaDemo();
-  $('dron-aviso-editor').hidden = coincide || textoDemo === null;
   const e = ultimoEventoEjecucion;
-  if (!coincide || !e || e.tipo === 'fin_ejecucion') {
+  if (!e || e.tipo === 'fin_ejecucion' || e.linea == null) {
     vistas.editor.quitarMarcaEjecucion();
     return;
   }
@@ -283,10 +279,9 @@ function ocultarPestanaDron() {
   seleccionarPestana($('tab-automata'));
 }
 
-/** Al empezar un programa: escena limpia (sin restos del control manual) y la demo toma la potencia del editor. */
+/** Al empezar un programa: se compila el código actual del editor y la escena queda limpia. */
 function prepararFuente() {
-  fuenteEjecucion.potencia = leerPotencia(vistas.editor.texto) ?? 6; // QUITAR-DEMO: el intérprete lee el código
-  fuenteEjecucion.reiniciar();
+  fuenteEjecucion.cargar(vistas.editor.texto);
   vistaDron.reiniciar();
 }
 
@@ -365,7 +360,6 @@ function pasoManualEjecucion() {
 
 const deslizador = $('dron-potencia');
 let variablesEscena = {}; // lo que muestra la escena: de ahí parte el control manual
-let potenciaDelCodigo = null; // la «ENTERO potencia = N;» del código antes de la última edición
 let pasoManual = 0;
 
 /** Hay un programa empezado y sin terminar (corriendo o en pausa). */
@@ -396,20 +390,19 @@ function accionManualDron(nombre) {
 }
 
 /**
- * Aviso en la pestaña Dron si el código tiene errores léxicos: un programa así
- * no se podría ejecutar (hoy se ve igual la demostración).
+ * Aviso en la pestaña Dron si el código tiene errores léxicos, sintácticos o
+ * semánticos: un programa así no se puede ejecutar.
  */
 function actualizarAvisoErrores() {
-  const n = new Analizador(vistas.editor.texto).ejecutarTodo().at(-1)?.errores.length ?? 0;
+  const n = compilar(vistas.editor.texto).errores.length;
   const aviso = $('dron-aviso-errores');
   aviso.hidden = n === 0;
-  aviso.querySelector('strong').textContent = n === 1 ? '1 error léxico' : `${n} errores léxicos`;
+  aviso.querySelector('strong').textContent = n === 1 ? '1 error' : `${n} errores`;
 }
 
 /** El deslizador refleja la «ENTERO potencia = N;» del código (o se desactiva). */
 function sincronizarDeslizador() {
   const p = leerPotencia(vistas.editor.texto);
-  potenciaDelCodigo = p;
   deslizador.disabled = p === null;
   if (p !== null) deslizador.value = String(Math.min(10, Math.max(0, p)));
   $('dron-potencia-valor').textContent = p === null ? '—' : String(p);
@@ -440,7 +433,7 @@ async function cargarEjemplo(nombre) {
     codigoCambio = true;
     reiniciar();
     vistas.editor.modoEdicion(); // un ejemplo recién cargado se ve coloreado
-    actualizarMarcaEditor(); // QUITAR-DEMO: ¿el ejemplo cargado es el programa de la demo?
+    actualizarMarcaEditor();
     sincronizarDeslizador();
     actualizarAvisoErrores();
   } catch {
